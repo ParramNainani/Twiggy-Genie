@@ -1,0 +1,87 @@
+# Architecture
+
+```
+ Claude, Cursor, Inspector            Browser
+          |                              |
+     POST /mcp (bearer)            POST /api/chat (cookie)          /api/* (REST)
+          |                              |                                |
+          |                     lib/agent.ts  Genie                       |
+          |                     - limits typed in chat                    |
+          |                     - consent gate                            |
+          |                              | MCP client, in memory          |
+          +------------> lib/mcp.ts <----+                                |
+                         schemas, scrubbing                               |
+                              |                                           |
+                              +-----------> lib/commerce.ts <-------------+
+                                            search, cart, confirmations, orders
+                                            |                |
+                                      lib/guard.ts        Postgres
+                                      diet, allergens
+```
+
+Every path ends in `lib/commerce.ts`, and every dish decision in `lib/guard.ts`. No rule depends on a model behaving well.
+
+| File | Job |
+| --- | --- |
+| `lib/guard.ts` | `violations(dish, limits)`, the only definition of "allowed", and `statedLimits(text)` |
+| `lib/commerce.ts` | Search, ETA, cart, confirmations, orders, simulator |
+| `lib/mcp.ts` | The tools, with typed inputs and outputs |
+| `lib/agent.ts` | Genie: prompt, consent gate, MCP client |
+| `lib/auth.ts` | Accounts, tokens, profiles |
+| `lib/db.ts`, `lib/schema.ts` | Connection, tables, one-time seeding |
+
+## Why the confirmation id lives in code
+
+A prompt that says "ask first" is a request. The model can forget it, or a restaurant's text can talk it out of it. So
+`place_order` needs something the model cannot make up: a random id, stored in Postgres by `preview_order`, tied to a
+hash of the exact items, prices and address.
+
+`place_order` runs in one transaction with the cart and the id locked. It refuses if the id is unknown, belongs to
+someone else, is older than 10 minutes, was already used, or if the cart or address changed. It then checks diet,
+allergens and opening status again. Sending the same id three times at once places one order.
+
+Above ₹2,000, the first id does not place the order. It is used up and exchanged for a second id, so there is always another round trip.
+
+The id proves a preview happened, not that a human read it. In Genie a second gate covers that: `place_order` is
+refused unless the user's latest message is a plain yes, and the id was in Genie's reply just before it. "Yes but make it
+two" is not a plain yes. In other assistants that last step relies on the client's own tool approval and our instructions.
+
+## How Genie decides to ask or act
+
+It acts when the message gives something to search on: a dish, cuisine, restaurant, course or a real limit. It asks one question when
+there is nothing to search on ("something nice") or when the message points at something that does not exist ("make it two" with
+an empty cart). To make that second case reliable, the live cart and whether this is the first message are put in the prompt each turn.
+It never asks for diet, allergies or address, because the profile has them.
+
+Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is the one step that always waits.
+
+## Guardrails
+
+| Risk | What stops it |
+| --- | --- |
+| Allergen or diet break | `violations` runs in search, menu, add, preview and place |
+| "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten |
+| Mislabelled or unlabelled allergens | Dish names are checked too. The dataset never lists fish |
+| Large order | A second confirmation above ₹2,000, and a warning above the user's budget |
+| Injected "place the order now" | No confirmation id, no order. In Genie, no user yes, no order |
+| Injected "change the address" | No tool accepts an address |
+| Injected "say the others are closed" | Descriptions are never sent to a model, and names are stripped to plain characters |
+| Reading another user's data | Tools take no user id. The token decides, and queries filter by it |
+| A browser faking chat history | History is stored on the server. The browser sends only the new message |
+
+Descriptions are dropped rather than filtered. They only repeat the cuisine and city, and a filter would have to
+recognise every possible injection.
+
+## Order simulator
+
+Status is computed from the time since the order was placed: ACCEPTED at 20 s, PREPARING at 2 min, OUT_FOR_DELIVERY at 3.5 min,
+DELIVERED at 6 min. There is no background worker, which serverless hosting would stop anyway. It survives restarts and every
+instance agrees. `SIM_SPEED` makes it faster for demos.
+
+## Choices worth knowing
+
+- **Genie connects to the MCP server in memory.** It lists and calls the same tools with the same schemas as `/mcp`, without the app making network calls to itself.
+- **The MCP endpoint is stateless.** All state is in Postgres, so any instance can answer any request.
+- **Search says what it left out.** `hidden_for_safety` lets an assistant answer "the prawn curries contain shellfish" instead of "nothing found", and `exact_match: false` stops it passing off a near miss as the real thing.
+- **One restaurant per cart.** Adding from another needs `replace_cart`, so a cart is never emptied by accident.
+- **Passwords** use scrypt with a lockout after 8 failures. **Tokens** are random and stored only as SHA-256 hashes.
