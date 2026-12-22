@@ -120,3 +120,28 @@ export function statedLimits(text: string): { diet: Diet | null; avoid: string[]
   for (const m of t.matchAll(new RegExp(`\\b(${word})s?[- ](?:free|allergy|nahi|mat|se allergy)\\b`, 'g'))) known(m[1]);
   return { diet, avoid: normalizeAllergens(avoid) };
 }
+
+/**
+ * A limit on the whole order, as typed: "under ₹300", "300 ke andar", "budget is 1,500".
+ * Returns null when there is none, or when it is per dish or per person.
+ */
+export function statedMaxTotal(text: string): number | null {
+  const t = text.toLowerCase().replace(/(\d),(?=\d)/g, '$1');
+  const amount = String.raw`(₹|rs\.?|inr|rupees)?\s*(\d+)(?![\d.])\s*(rs\b|rupees|rupaye|₹)?`;
+  const before = String.raw`(?:under|below|less than|within|up ?to|at most|max(?:imum)?(?: of)?|not more than|no more than|budget(?: is| of| hai)?)\s+`;
+  const after = String.raw`\s*(?:ke andar|se kam|tak|max\b|or less|budget)`;
+  let limit: number | null = null;
+  for (const m of t.matchAll(new RegExp(`${before}${amount}|${amount}${after}`, 'g'))) {
+    const n = Number(m[2] ?? m[5]);
+    const isMoney = !!(m[1] || m[3] || m[4] || m[6]);
+    const rest = t.slice(m.index + m[0].length);
+    if (/^\s*(?:each|apiece|per\b|a (?:plate|head|person)|har ek)/.test(rest)) continue;
+    // "under 30 minutes" is a time, "within 5 km" a distance
+    if (!isMoney && (n < 50 || /^\s*(?:min|hour|hr|ghant|km|star|cal|kcal|g\b|%)/.test(rest))) continue;
+    if (n > 0) limit = Math.min(n, 1_000_000);
+  }
+  return limit;
+}
+/** The user drops their own limit: "ignore the budget", "price doesn't matter". */
+export const dropsLimit = (text: string) =>
+  /\b(?:ignore|forget|drop|no|skip)\s+(?:the |my |any )?(?:budget|price limit|limit)\b|\b(?:price|money|cost|budget) (?:doesn['’]?t|does not|is not|isn['’]?t) (?:matter|an issue|a problem)\b|\bbudget ki (?:chinta|tension) (?:nahi|mat)/i.test(text);

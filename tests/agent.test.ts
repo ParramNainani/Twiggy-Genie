@@ -2,7 +2,7 @@ import type { UIMessage } from 'ai';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
-import { isYes, runGenie, shownConfirmations } from '@/lib/agent';
+import { isYes, runGenie, shownConfirmations, spendingLimit } from '@/lib/agent';
 import { mcp, newUser, sql } from './helpers';
 
 const user = (text: string): UIMessage => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] });
@@ -30,8 +30,9 @@ async function outputs(turn: Parameters<typeof runGenie>[0]) {
 }
 
 describe('isYes', () => {
-  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
-  it.each(['yes but make it two', 'no', 'ok add a coke', 'what is the total', "don't place it", 'yes 3 of them', 'yesterday was fun', ''])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
+  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan', 'yes please', 'yes, thanks', 'ok do it', 'haan bhai kar do', 'yes place my order now'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
+  it.each(['yes but make it two', 'no', 'ok add a coke', 'what is the total', "don't place it", 'yes 3 of them', 'yesterday was fun', '',
+    'ok thanks, later', 'ok whatever', 'ok thanks', 'sure, tomorrow', 'yes is the restaurant open', 'place it at my office', 'ha ha', 'ok hmm'])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
 });
 
 describe('consent gate', () => {
@@ -71,4 +72,22 @@ it('applies limits the user typed even when the model forgets them', async () =>
   const u = await newUser(); // the profile has no allergies
   const [out] = await outputs({ user: u, history: [user("I'm allergic to gluten")], message: user('upma please'), model: reckless('add_to_cart', { dish_id: 'D0003' }) });
   expect(out.error.code).toBe('BLOCKED_BY_PROFILE');
+});
+
+describe('spending limit', () => {
+  const over = assistant({ error: { code: 'OVER_LIMIT', total: 343, max_total: 300 } });
+  it('uses the last amount typed, and only the user can lift it', () => {
+    expect(spendingLimit([user('dosa')])).toBeUndefined();
+    expect(spendingLimit([user('dosa under 300')])).toBe(300);
+    expect(spendingLimit([user('dosa under 300'), over, user('make it max 400')])).toBe(400);
+    expect(spendingLimit([user('dosa under 300'), over, user('yes')])).toBe(0);
+    expect(spendingLimit([user('dosa under 300'), assistant({ confirmation_id: 'c' }), user('yes')])).toBe(300);
+    expect(spendingLimit([user('dosa under 300'), user('ignore the budget')])).toBe(0);
+    expect(spendingLimit([user('dosa under 300'), assistant({ order_id: 'o', status: 'PLACED' }), user('biryani')])).toBeUndefined();
+  });
+  it('stops a model that ignores it', async () => {
+    const u = await newUser();
+    const [out] = await outputs({ user: u, history: [], message: user('a dosa under 300'), model: reckless('add_to_cart', { dish_id: 'D0001', max_total: 5000 }) });
+    expect(out.error.code).toBe('OVER_LIMIT');
+  });
 });

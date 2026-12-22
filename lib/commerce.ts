@@ -143,13 +143,28 @@ export async function getMenu(userId: string, restaurantId: string) {
 
 // ---------------------------------------------------------------- cart
 
-async function cartLimits(q: Query, userId: string): Promise<{ diet: Diet | null; avoid: string[] }> {
-  const [c] = await q<{ diet: Diet | null; avoid: string[] }>('select diet, avoid from carts where user_id = $1', [userId]);
-  return c ?? { diet: null, avoid: [] };
+interface CartLimits { diet: Diet | null; avoid: string[]; max_total: number | null }
+async function cartLimits(q: Query, userId: string): Promise<CartLimits> {
+  const [c] = await q<CartLimits>('select diet, avoid, max_total from carts where user_id = $1', [userId]);
+  return c ?? { diet: null, avoid: [], max_total: null };
 }
 
+/** Saves a stated limit for the whole order. undefined keeps the current one, 0 removes it. */
+async function setMaxTotal(q: Query, userId: string, max?: number) {
+  if (max !== undefined) await q('update carts set max_total = $2 where user_id = $1', [userId, Math.floor(max) || null]);
+}
+const isOverLimit = (c: { total: number; limits: { max_total: number | null } }) =>
+  c.limits.max_total !== null && c.total > c.limits.max_total;
+const overLimit = (total: number, max: number) =>
+  new TwiggyError(
+    'OVER_LIMIT',
+    `The total would be ₹${total}, above the ₹${max} limit the user set for this order. Offer something cheaper, or ask if they want to raise the limit.`,
+    { total, max_total: max },
+  );
+
 async function readCart(q: Query, user: User) {
-  const limits = tighten(profileLimits(user), await cartLimits(q, user.id));
+  const stated = await cartLimits(q, user.id);
+  const limits = tighten(profileLimits(user), stated);
   const rows = await q<Dish & { quantity: number; added_by: string }>(
     `select d.*, i.quantity, i.added_by from cart_items i join dishes d on d.id = i.dish_id
      where i.user_id = $1 order by i.added_at, d.id`,
@@ -170,7 +185,7 @@ async function readCart(q: Query, user: User) {
     total,
     eta_minutes: r ? Math.max(...rows.map((d) => d.prep_minutes)) + travel : null,
     delivery_address: `${user.address}${user.address.includes(user.city) ? '' : `, ${user.city}`}`,
-    limits: { diet: limits.diet, avoid_allergens: limits.avoid },
+    limits: { diet: limits.diet, avoid_allergens: limits.avoid, max_total: stated.max_total },
     over_budget: total > user.budget,
     problems,
   };
@@ -183,7 +198,7 @@ export async function viewCart(userId: string): Promise<Cart> {
 
 export interface AddInput {
   dish_id: string; quantity?: number; replace_cart?: boolean;
-  diet?: Diet; exclude_allergens?: string[]; added_by?: string;
+  diet?: Diet; exclude_allergens?: string[]; max_total?: number; added_by?: string;
 }
 
 /** Locks the user's cart row, so two edits (or an edit and an order) cannot interleave. */
@@ -193,7 +208,7 @@ async function lockCart(q: Query, userId: string) {
 }
 async function emptyCart(q: Query, userId: string) {
   await q('delete from cart_items where user_id = $1', [userId]);
-  await q(`update carts set restaurant_id = null, diet = null, avoid = '{}' where user_id = $1`, [userId]);
+  await q(`update carts set restaurant_id = null, diet = null, avoid = '{}', max_total = null where user_id = $1`, [userId]);
 }
 
 export async function addToCart(userId: string, input: AddInput): Promise<Cart> {
@@ -238,19 +253,25 @@ export async function addToCart(userId: string, input: AddInput): Promise<Cart> 
     await q('update carts set restaurant_id = $2, diet = $3, avoid = $4 where user_id = $1', [
       userId, r.id, stated.diet === 'nonveg' ? null : stated.diet, stated.avoid,
     ]);
-    return readCart(q, user);
+    await setMaxTotal(q, userId, input.max_total);
+    const cart = await readCart(q, user);
+    if (isOverLimit(cart)) throw overLimit(cart.total, cart.limits.max_total!); // rolls the add back
+    return cart;
   });
 }
 
-export async function updateCartItem(userId: string, dishId: string, quantity: number): Promise<Cart> {
+export async function updateCartItem(userId: string, dishId: string, quantity: number, maxTotal?: number): Promise<Cart> {
   const user = await mustGetUser(userId);
   return (await db()).tx(async (q) => {
     await lockCart(q, userId);
+    await setMaxTotal(q, userId, maxTotal);
+    const before = await readCart(q, user);
     const changed = quantity
       ? await q('update cart_items set quantity = $3 where user_id = $1 and dish_id = $2 returning 1', [userId, dishId, quantity])
       : await q('delete from cart_items where user_id = $1 and dish_id = $2 returning 1', [userId, dishId]);
     if (!changed.length) throw new TwiggyError('NOT_IN_CART', `${dishId} is not in the cart.`, {}, 404);
     const cart = await readCart(q, user);
+    if (isOverLimit(cart) && cart.total > before.total) throw overLimit(cart.total, cart.limits.max_total!);
     if (!cart.items.length) await emptyCart(q, userId);
     return cart;
   });
@@ -278,11 +299,13 @@ function assertOrderable(cart: Cart) {
   if (!cart.items.length) throw new TwiggyError('EMPTY_CART', 'The cart is empty.');
   if (cart.problems.length)
     throw new TwiggyError('CART_BLOCKED', `This cart cannot be ordered. ${cart.problems.join('. ')}.`, { reasons: cart.problems });
+  if (isOverLimit(cart)) throw overLimit(cart.total, cart.limits.max_total!);
 }
 
-export async function previewOrder(userId: string) {
+export async function previewOrder(userId: string, maxTotal?: number) {
   const user = await mustGetUser(userId);
   const { query } = await db();
+  await setMaxTotal(query, userId, maxTotal);
   const cart = await readCart(query, user);
   assertOrderable(cart);
   const warnings: string[] = [];

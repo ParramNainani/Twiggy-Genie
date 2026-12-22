@@ -54,14 +54,16 @@ create table if not exists dishes (
 );
 create index if not exists dishes_restaurant on dishes(restaurant_id);
 
--- One live cart per user. diet/avoid hold limits stated for this order only
+-- One live cart per user. max_total is a limit the user stated for this order. diet/avoid hold limits stated for this order only
 -- ("no dairy today"); they can tighten the profile, never loosen it.
 create table if not exists carts (
   user_id uuid primary key references users(id) on delete cascade,
   restaurant_id text references restaurants(id),
   diet text,
-  avoid text[] not null default '{}'
+  avoid text[] not null default '{}',
+  max_total integer
 );
+alter table carts add column if not exists max_total integer;
 create table if not exists cart_items (
   user_id uuid not null references carts(user_id) on delete cascade,
   dish_id text not null references dishes(id),

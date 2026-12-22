@@ -84,6 +84,17 @@ describe('cart', () => {
     expect((await call('add_to_cart', { dish_id: elsewhere.id, replace_cart: true })).items).toHaveLength(1);
     expect((await call('update_cart_item', { dish_id: elsewhere.id, quantity: 0 })).restaurant).toBeNull();
   });
+  it('holds the whole cart to a stated limit', async () => {
+    const call = await mcp((await newUser()).id);
+    expect((await call('add_to_cart', { dish_id: 'D0001', max_total: 300 })).error).toMatchObject({ code: 'OVER_LIMIT', total: 343, max_total: 300 });
+    expect((await call('view_cart')).items).toEqual([]);
+    await call('add_to_cart', { dish_id: 'D0001', max_total: 400 });
+    expect((await call('update_cart_item', { dish_id: 'D0001', quantity: 2 })).error.code).toBe('OVER_LIMIT'); // remembered
+    expect((await call('add_to_cart', { dish_id: 'D0005' })).error.code).toBe('OVER_LIMIT');
+    expect((await call('view_cart')).total).toBe(343);
+    expect((await call('preview_order', { max_total: 200 })).error.code).toBe('OVER_LIMIT'); // lowered later
+    expect((await call('update_cart_item', { dish_id: 'D0001', quantity: 2, max_total: 0 })).total).toBe(686); // lifted
+  });
   it('isolates users', async () => {
     const [a, b] = await Promise.all([newUser(), newUser()]);
     const [callA, callB] = [await mcp(a.id), await mcp(b.id)];

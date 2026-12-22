@@ -11,5 +11,6 @@ export const PATCH = (req: Request) =>
   route(async () => {
     const user = await requireUser(req);
     const { dish_id, quantity } = await body(req, set);
-    return updateCartItem(user.id, dish_id, quantity);
+    // The person pressed the button themselves, so a limit they typed earlier no longer applies.
+    return updateCartItem(user.id, dish_id, quantity, 0);
   });

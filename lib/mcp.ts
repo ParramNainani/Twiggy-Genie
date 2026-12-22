@@ -18,7 +18,7 @@ const cart = z.object({
     veg_type: z.string(), spice_level: z.number(), allergens: z.array(z.string()), added_by: z.string(),
   })),
   total: z.number(), eta_minutes: z.number().nullable(), delivery_address: z.string(),
-  limits: z.object({ diet: z.string(), avoid_allergens: z.array(z.string()) }),
+  limits: z.object({ diet: z.string(), avoid_allergens: z.array(z.string()), max_total: z.number().nullable() }),
   over_budget: z.boolean(), problems: z.array(z.string()),
 });
 const order = z.object({
@@ -33,6 +33,9 @@ const id = (what: string) => z.string().trim().toUpperCase().max(20).describe(wh
 const statedDiet = z.enum(DIETS).optional().describe("Only if the user states a stricter diet than their profile. Can't loosen the profile.");
 const statedAvoid = z.array(z.string().max(40)).max(20).optional()
   .describe(`Allergens the user mentions in the conversation, added to their profile. Known: ${KNOWN_ALLERGENS.join(', ')}`);
+
+const maxTotal = z.number().min(0).max(1_000_000).optional()
+  .describe('The most the user said the whole order may cost, in rupees ("under ₹300"). Kept for this order and enforced: going over returns OVER_LIMIT. Raise it only if the user agrees. 0 removes it.');
 
 const INSTRUCTIONS = `Twiggy delivers food in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune.
 Flow: search_restaurants or get_menu, add_to_cart, preview_order, show the preview, wait for the user's yes, place_order.
@@ -121,6 +124,7 @@ export function createTwiggyServer(userId: string): McpServer {
       replace_cart: z.boolean().default(false).describe('Empty the cart first if it holds another restaurant. Only when the user agreed to switch.'),
       diet: statedDiet,
       exclude_allergens: statedAvoid,
+      max_total: maxTotal,
     },
     outputSchema: cart.shape,
     annotations: write,
@@ -129,10 +133,10 @@ export function createTwiggyServer(userId: string): McpServer {
   server.registerTool('update_cart_item', {
     title: 'Change quantity or remove',
     description: 'Set the exact quantity of a dish already in the cart ("make it two"). 0 removes it. To swap a dish, remove it and add another.',
-    inputSchema: { dish_id: id('A dish in the cart'), quantity: z.number().int().min(0).max(50) },
+    inputSchema: { dish_id: id('A dish in the cart'), quantity: z.number().int().min(0).max(50), max_total: maxTotal },
     outputSchema: cart.shape,
     annotations: write,
-  }, (a) => reply(() => shop.updateCartItem(userId, a.dish_id, a.quantity)));
+  }, (a) => reply(() => shop.updateCartItem(userId, a.dish_id, a.quantity, a.max_total)));
 
   server.registerTool('view_cart', {
     title: 'View cart', description: 'Items, total, ETA and any problems.', inputSchema: {}, outputSchema: cart.shape, annotations: read,
@@ -141,12 +145,12 @@ export function createTwiggyServer(userId: string): McpServer {
   server.registerTool('preview_order', {
     title: 'Preview order',
     description: 'Check the cart and get a confirmation_id, valid for 10 minutes and only for this exact cart. Show the preview and wait for the user to say yes.',
-    inputSchema: {},
+    inputSchema: { max_total: maxTotal },
     outputSchema: {
       confirmation_id: z.string(), expires_at: z.string(), cart, needs_second_confirmation: z.boolean(), warnings: z.array(z.string()), next_step: z.string(),
     },
     annotations: write,
-  }, () => reply(() => shop.previewOrder(userId)));
+  }, (a) => reply(() => shop.previewOrder(userId, a.max_total)));
 
   server.registerTool('place_order', {
     title: 'Place order',

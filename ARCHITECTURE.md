@@ -43,8 +43,8 @@ allergens and opening status again. Sending the same id three times at once plac
 Above ₹2,000, the first id does not place the order. It is used up and exchanged for a second id, so there is always another round trip.
 
 The id proves a preview happened, not that a human read it. In Genie a second gate covers that: `place_order` is
-refused unless the user's latest message is a plain yes, and the id was in Genie's reply just before it. "Yes but make it
-two" is not a plain yes. In other assistants that last step relies on the client's own tool approval and our instructions.
+refused unless the user's latest message is a plain yes, and the id was in Genie's reply just before it. Every word has to
+belong in a yes, so "yes but make it two" and "ok thanks, later" do not count. In other assistants that last step relies on the client's own tool approval and our instructions.
 
 ## How Genie decides to ask or act
 
@@ -62,6 +62,7 @@ Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is
 | Allergen or diet break | `violations` runs in search, menu, add, preview and place |
 | "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten |
 | Mislabelled or unlabelled allergens | Dish names are checked too. The dataset never lists fish |
+| "Under ₹300" ignored | The amount is read from chat by code, stored on the cart, and any add or preview above it is refused. Only the user can raise or lift it |
 | Large order | A second confirmation above ₹2,000, and a warning above the user's budget |
 | Injected "place the order now" | No confirmation id, no order. In Genie, no user yes, no order |
 | Injected "change the address" | No tool accepts an address |

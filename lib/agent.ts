@@ -8,7 +8,7 @@ import {
 } from 'ai';
 import type { User } from './auth';
 import type { Cart } from './commerce';
-import { stricterDiet, statedLimits, type Diet } from './guard';
+import { dropsLimit, statedLimits, statedMaxTotal, stricterDiet, type Diet } from './guard';
 import { createTwiggyServer } from './mcp';
 
 
@@ -31,14 +31,21 @@ const MAX_STEPS = 10;
 // ---------------------------------------------------------------- consent
 
 /**
- * Is this message a plain yes to the preview? "Yes" with anything attached that could change the
- * order ("yes but make it two") is not consent to what was shown.
+ * Is this message a plain yes to the preview? It must open with a yes, and every word must be one that
+ * belongs in a yes. Anything else ("yes but make it two", "ok thanks, later") is not consent. Wrongly
+ * refusing costs one more question; wrongly accepting costs an order.
  */
+const OPENS_WITH_YES = /^(yes|yeah|yep|yup|ya|sure|ok|okay|confirm|confirmed|haan|han|haa|ha|ji|theek hai|thik hai|go ahead|place|order it|do it|kar do|kardo|please (do|place|confirm|order)|sounds good|looks good|perfect)\b/;
+const YES_WORDS = new Set(
+  ('yes yeah yep yup ya sure ok okay confirm confirmed haan han haa ha ji theek thik hai go ahead place order it do the this that my ' +
+    'kar karo kardo please pls sounds looks good great perfect now bhai yaar genie and for me').split(' '),
+);
 export function isYes(text: string): boolean {
   const t = text.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (!t || t.split(' ').length > 8) return false;
-  if (/\b(but|no|not|don't|dont|nahi|mat|wait|ruko|change|swap|replace|remove|add|make|instead|more|less|only|except|what|why|how|if|cancel|two|three|\d+)\b/.test(t)) return false;
-  return /^(yes|yeah|yep|yup|ya|sure|ok|okay|confirm|confirmed|haan|han|haa|ha|ji|theek hai|thik hai|go ahead|place|order it|do it|kar do|kardo|please (do|place|confirm|order)|sounds good|looks good|perfect)\b/.test(t);
+  if (/^(ha|haa) (ha|haa)\b/.test(t)) return false; // laughing
+  // "yes, thanks" is a yes. "ok thanks" often means goodbye, so it is not.
+  const words = t.replace(/^(yes|yeah|yep|yup|haan|confirm)\b(.*?) (thanks|thank you)$/, '$1$2').split(' ');
+  return OPENS_WITH_YES.test(t) && words.every((w) => YES_WORDS.has(w));
 }
 
 type ToolPart = { type: string; output?: any };
@@ -54,6 +61,25 @@ export function shownConfirmations(history: UIMessage[]): Set<string> {
   return new Set(ids.filter(Boolean));
 }
 
+/**
+ * The spending limit in force for this order, from the user's own words: the last amount they typed.
+ * 0 means they lifted it, by saying so or by a plain yes right after being told they would go over.
+ * undefined means they never set one. A placed order ends it.
+ */
+export function spendingLimit(messages: UIMessage[]): number | undefined {
+  let limit: number | undefined;
+  messages.forEach((m, i) => {
+    const outputs = (i ? (messages[i - 1].parts as ToolPart[]) : []).map((p) => p.output);
+    if (m.role !== 'user') return;
+    if (outputs.some((o) => o?.order_id && o.status === 'PLACED')) limit = undefined;
+    const said = statedMaxTotal(textOf(m));
+    const agreedToGoOver = isYes(textOf(m)) && outputs.some((o) => o?.error?.code === 'OVER_LIMIT');
+    if (said !== null) limit = said;
+    else if (limit && (agreedToGoOver || dropsLimit(textOf(m)))) limit = 0;
+  });
+  return limit;
+}
+
 // ---------------------------------------------------------------- tools
 
 export interface Turn {
@@ -63,12 +89,13 @@ export interface Turn {
   model?: LanguageModel;
 }
 
-const LIMITED_TOOLS = new Set(['search_restaurants', 'add_to_cart']);
+const DIET_TOOLS = new Set(['search_restaurants', 'add_to_cart']);
+const SPENDING_TOOLS = new Set(['add_to_cart', 'update_cart_item', 'preview_order']);
 
 /**
  * Genie is an MCP client. It lists and calls the same server that /mcp exposes, connected in
  * memory to skip a network hop. Two things are added between the model and the server:
- *  1. diet and allergy limits the user typed are merged into the arguments;
+ *  1. diet, allergy and spending limits the user typed are merged into the arguments;
  *  2. place_order is refused unless the user said yes to that exact confirmation id.
  */
 async function connectTools({ user, history, message }: Turn) {
@@ -80,13 +107,15 @@ async function connectTools({ user, history, message }: Turn) {
   const said = [...history.filter((m) => m.role === 'user'), message].map((m) => statedLimits(textOf(m)));
   const diet = said.reduce<Diet>((d, s) => stricterDiet(d, s.diet), 'nonveg');
   const avoid = said.flatMap((s) => s.avoid);
+  const maxTotal = spendingLimit([...history, message]);
   const consented = isYes(textOf(message)) ? shownConfirmations(history) : new Set<string>();
 
   const call = async (name: string, args: Record<string, any>) => {
     if (name === 'place_order' && !consented.has(args.confirmation_id))
       return { error: { code: 'USER_HAS_NOT_CONFIRMED', message: 'Not placed. The user has not said yes to this preview yet. Show it and wait for their reply.' } };
-    if (LIMITED_TOOLS.has(name))
+    if (DIET_TOOLS.has(name))
       args = { ...args, diet: stricterDiet(diet, args.diet), exclude_allergens: [...avoid, ...(args.exclude_allergens ?? [])] };
+    if (SPENDING_TOOLS.has(name) && maxTotal !== undefined) args = { ...args, max_total: maxTotal };
     const result = await client.callTool({ name, arguments: args });
     if (result.structuredContent) return result.structuredContent as Record<string, any>;
     const text = (result.content as { text?: string }[])[0]?.text ?? '';
@@ -131,7 +160,7 @@ ASK OR ACT
 - Never ask about diet, allergies or address. You already have them.
 
 ORDERING
-1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. Treat "under ₹X" as the limit for the whole cart. "For two" means quantity 2 unless the dish is a sharing size.
+1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. "Under ₹X" is a limit for the whole cart: pass it as max_total, and search with max_price at or below it. On OVER_LIMIT, find something cheaper. If nothing fits, say so and ask whether to go over. "For two" means quantity 2 unless the dish is a sharing size.
 2. Add the pick to the cart, then call preview_order in the same turn. Tell the user what you picked, the total, the ETA and any warning, and ask for a yes. The app shows the full preview card, so keep it to two or three sentences.
 3. Stop there. Call place_order only when the user's next message says yes. If it returns SECOND_CONFIRMATION_REQUIRED, state the total and ask once more.
 4. Any change to the cart needs a new preview_order.

@@ -71,7 +71,7 @@ npx @modelcontextprotocol/inspector --cli https://YOUR-APP/mcp --transport http 
 | --- | --- |
 | `search_restaurants` | Filter by words, cuisine, diet, price, rating, ETA and spice. Profile limits always apply |
 | `get_menu` | A full menu, marking the dishes this user cannot order and why |
-| `add_to_cart` | Add a dish, or refuse with a reason |
+| `add_to_cart` | Add a dish, or refuse with a reason. `max_total` holds the whole order to a stated limit |
 | `update_cart_item` | Set an exact quantity, or 0 to remove |
 | `view_cart` | Items, total, ETA and problems |
 | `preview_order` | Returns a `confirmation_id`: 10 minutes, one use, this exact cart |
