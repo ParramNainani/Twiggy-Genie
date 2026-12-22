@@ -20,7 +20,7 @@ const transport = new DefaultChatTransport({
 const textOf = (m?: UIMessage) => m?.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') ?? '';
 const toolsOf = (m?: UIMessage) => (m?.parts.filter((p) => p.type === 'dynamic-tool') ?? []) as unknown as ToolPartData[];
 
-function ideas(user: User): string[] {
+function ideas(user: User, returning: boolean): string[] {
   const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }));
   const forNow =
     hour >= 5 && hour < 11 ? ['A light South Indian breakfast', 'Kuch garam nashta, 30 minute mein']
@@ -28,7 +28,7 @@ function ideas(user: User): string[] {
     : hour < 19 && hour >= 16 ? ['Chai-time street food under ₹200', 'Kuch chatpata snack chahiye']
     : hour >= 19 && hour < 23 ? ['A spicy dinner under ₹350', 'Raat ke khane ke liye kuch halka']
     : ['A late-night dessert', 'Bhook lagi hai, sabse jaldi kya aayega?'];
-  return [...forNow, user.diet === 'nonveg' ? 'Chicken biryani for two' : 'Veg biryani for two', 'My usual'];
+  return [...forNow, user.diet === 'nonveg' ? 'Chicken biryani for two' : 'Veg biryani for two', ...(returning ? ['My usual'] : [])];
 }
 
 function errorText(e: Error) {
@@ -40,6 +40,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
   const [cart, setCart] = useState<Cart | null>(null);
   const [draft, setDraft] = useState('');
   const [dialog, setDialog] = useState<'profile' | 'connect' | null>(null);
+  const [returning, setReturning] = useState(false);
   const [aloud, setAloud] = useState(false);
   const [lang, setLang] = useState<VoiceLang>('en-IN');
   const end = useRef<HTMLDivElement>(null);
@@ -49,6 +50,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
   const send = useCallback((text: string) => { if (text.trim()) { void sendMessage({ text }); setDraft(''); } }, [sendMessage]);
   const voice = useVoice(send);
 
+  useEffect(() => { api('/api/orders').then((r) => setReturning(r.orders.length > 0), () => {}); }, []);
   useEffect(() => { api('/api/chat').then((r) => setMessages(r.messages), () => {}); }, [setMessages]);
   // The cart follows each tool result, and is polled so that friends' additions show up.
   const last = messages.at(-1);
@@ -83,7 +85,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
           {!messages.length && (
             <section className="empty">
               <h2>What are you in the mood for, {user.name.split(' ')[0] || 'friend'}?</h2>
-              <div className="ideas">{ideas(user).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
+              <div className="ideas">{ideas(user, returning).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
             </section>
           )}
           {messages.map((m) => (

@@ -118,6 +118,6 @@ dialog header { display: flex; justify-content: space-between; align-items: cent
   .bill { border: 0; border-top: 1px solid var(--line); max-height: 65dvh; order: 3; }
   .bill-toggle { display: flex; width: 100%; justify-content: space-between; border: 0; border-radius: 0; padding: .7rem 1rem; }
   .bill-body { display: none; padding-top: .3rem; } .bill.open .bill-body { display: grid; }
-  .topbar { padding: .5rem .8rem; } .topbar nav button { padding: .3rem .45rem; font-size: .85rem; }
+  .topbar { padding: .5rem .8rem; flex-wrap: wrap; row-gap: 0; } .topbar .brand { white-space: nowrap; } .topbar nav { margin-left: -.45rem; } .topbar nav button { padding: .3rem .45rem; font-size: .85rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
