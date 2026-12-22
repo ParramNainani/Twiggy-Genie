@@ -1,0 +1,134 @@
+'use client';
+
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport, type UIMessage } from 'ai';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, type Cart, type User } from './api';
+import { CartPanel } from './cart-panel';
+import { ConnectDialog, ProfileDialog } from './dialogs';
+import { OrderCard, PreviewCard, Trace, type ToolPartData } from './tool-part';
+import { useVoice, type VoiceLang } from './use-voice';
+
+// The server keeps the history, so only the new text is sent.
+const transport = new DefaultChatTransport({
+  api: '/api/chat',
+  prepareSendMessagesRequest: ({ messages }) => ({
+    body: { text: messages.at(-1)!.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') },
+  }),
+});
+
+const textOf = (m?: UIMessage) => m?.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') ?? '';
+const toolsOf = (m?: UIMessage) => (m?.parts.filter((p) => p.type === 'dynamic-tool') ?? []) as unknown as ToolPartData[];
+
+function ideas(user: User): string[] {
+  const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }));
+  const forNow =
+    hour >= 5 && hour < 11 ? ['A light South Indian breakfast', 'Kuch garam nashta, 30 minute mein']
+    : hour < 16 && hour >= 11 ? ['A filling lunch under ₹300', 'Something healthy that arrives in 30 minutes']
+    : hour < 19 && hour >= 16 ? ['Chai-time street food under ₹200', 'Kuch chatpata snack chahiye']
+    : hour >= 19 && hour < 23 ? ['A spicy dinner under ₹350', 'Raat ke khane ke liye kuch halka']
+    : ['A late-night dessert', 'Bhook lagi hai, sabse jaldi kya aayega?'];
+  return [...forNow, user.diet === 'nonveg' ? 'Chicken biryani for two' : 'Veg biryani for two', 'My usual'];
+}
+
+function errorText(e: Error) {
+  try { return JSON.parse(e.message).error.message as string; } catch { return e.message || 'Genie could not answer. Try again.'; }
+}
+
+export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) => void }) {
+  const { messages, sendMessage, setMessages, status, error } = useChat({ transport });
+  const [cart, setCart] = useState<Cart | null>(null);
+  const [draft, setDraft] = useState('');
+  const [dialog, setDialog] = useState<'profile' | 'connect' | null>(null);
+  const [aloud, setAloud] = useState(false);
+  const [lang, setLang] = useState<VoiceLang>('en-IN');
+  const end = useRef<HTMLDivElement>(null);
+  const busy = status === 'submitted' || status === 'streaming';
+
+  const refresh = useCallback(() => { api<Cart>('/api/cart').then(setCart, () => {}); }, []);
+  const send = useCallback((text: string) => { if (text.trim()) { void sendMessage({ text }); setDraft(''); } }, [sendMessage]);
+  const voice = useVoice(send);
+
+  useEffect(() => { api('/api/chat').then((r) => setMessages(r.messages), () => {}); }, [setMessages]);
+  // The cart follows each tool result, and is polled so that friends' additions show up.
+  const last = messages.at(-1);
+  const finished = toolsOf(last).filter((t) => t.state === 'output-available').length;
+  useEffect(refresh, [refresh, finished, status, user]);
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) refresh(); }, 8000);
+    return () => clearInterval(t);
+  }, [refresh]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages, status]);
+
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy && aloud && last?.role === 'assistant') voice.speak(textOf(last), lang);
+    wasBusy.current = busy;
+  }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <h1 className="brand">Twiggy <span>Genie</span></h1>
+        <nav>
+          <button onClick={() => setDialog('profile')}>Profile</button>
+          <button onClick={() => setDialog('connect')}>Connect</button>
+          <button onClick={() => api('/api/chat', 'DELETE').then(() => setMessages([]))} disabled={busy}>New chat</button>
+          <button onClick={() => api('/api/auth/logout', 'POST').then(() => onUser(null))}>Log out</button>
+        </nav>
+      </header>
+
+      <main className="chat">
+        <div className="messages">
+          {!messages.length && (
+            <section className="empty">
+              <h2>What are you in the mood for, {user.name.split(' ')[0] || 'friend'}?</h2>
+              <div className="ideas">{ideas(user).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
+            </section>
+          )}
+          {messages.map((m) => (
+            <article key={m.id} className={m.role} aria-label={m.role === 'user' ? 'You' : 'Genie'}>
+              {m.parts.map((p, i) => {
+                if (p.type === 'text') return p.text ? <p key={i} className="bubble">{p.text}</p> : null;
+                if (p.type !== 'dynamic-tool') return null;
+                const part = p as unknown as ToolPartData;
+                const out = part.output;
+                const ok = part.state === 'output-available' && !out?.error;
+                return (
+                  <div key={part.toolCallId}>
+                    <Trace part={part} />
+                    {ok && part.toolName === 'preview_order' && (
+                      <PreviewCard cart={out.cart} warnings={out.warnings} active={m === last && !busy} onYes={() => send('Yes, place the order')} />
+                    )}
+                    {ok && ['place_order', 'track_order'].includes(part.toolName) && <OrderCard initial={out} />}
+                  </div>
+                );
+              })}
+            </article>
+          ))}
+          {status === 'submitted' && <p className="thinking" role="status">Genie is looking…</p>}
+          {error && <p className="error" role="alert">{errorText(error)}</p>}
+          <div ref={end} />
+        </div>
+
+        <form className="composer" onSubmit={(e) => { e.preventDefault(); if (!busy) send(draft); }}>
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="Tell Genie what you want to eat" aria-label="Message" autoComplete="off" />
+          {voice.supported && (
+            <button type="button" className={voice.listening ? 'mic on' : 'mic'} onClick={() => voice.listen(lang)} disabled={busy}>{voice.listening ? 'Stop' : 'Speak'}</button>
+          )}
+          <button className="primary" disabled={busy || !draft.trim()}>Send</button>
+          <div className="voice-options">
+            <label><input type="checkbox" checked={aloud} onChange={(e) => setAloud(e.target.checked)} />Read replies aloud</label>
+            <label>Voice <select value={lang} onChange={(e) => setLang(e.target.value as VoiceLang)}><option value="en-IN">English / Hinglish</option><option value="hi-IN">हिन्दी</option></select></label>
+            {voice.error && <span className="error" role="alert">{voice.error}</span>}
+          </div>
+        </form>
+      </main>
+
+      <CartPanel cart={cart} onCart={setCart} onCheckout={() => send('Show me the preview for this cart')} busy={busy} />
+
+      {dialog === 'profile' && <ProfileDialog user={user} onUser={onUser} onClose={() => setDialog(null)} />}
+      {dialog === 'connect' && <ConnectDialog onClose={() => setDialog(null)} />}
+    </div>
+  );
+}

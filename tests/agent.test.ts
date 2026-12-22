@@ -1,0 +1,74 @@
+import type { UIMessage } from 'ai';
+import { simulateReadableStream } from 'ai';
+import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, it } from 'vitest';
+import { isYes, runGenie, shownConfirmations } from '@/lib/agent';
+import { mcp, newUser, sql } from './helpers';
+
+const user = (text: string): UIMessage => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] });
+const assistant = (output: unknown): UIMessage =>
+  ({ id: 'a', role: 'assistant', parts: [{ type: 'dynamic-tool', toolName: 'preview_order', toolCallId: 'x', state: 'output-available', input: {}, output }] }) as UIMessage;
+
+const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
+/** A model that makes one tool call and then stops, whatever the user said. */
+function reckless(toolName: string, args: object) {
+  let step = 0;
+  return new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: (step++ === 0
+          ? [{ type: 'tool-call', toolCallId: 't1', toolName, input: JSON.stringify(args) }, { type: 'finish', finishReason: { unified: 'tool-calls', raw: undefined }, usage }]
+          : [{ type: 'text-start', id: '1' }, { type: 'text-delta', id: '1', delta: 'ok' }, { type: 'text-end', id: '1' }, { type: 'finish', finishReason: { unified: 'stop', raw: undefined }, usage }]) as any,
+      }),
+    }),
+  });
+}
+async function outputs(turn: Parameters<typeof runGenie>[0]) {
+  const result = await runGenie(turn);
+  await result.consumeStream();
+  return (await result.steps).flatMap((s) => s.toolResults).map((r) => r.output as any);
+}
+
+describe('isYes', () => {
+  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
+  it.each(['yes but make it two', 'no', 'ok add a coke', 'what is the total', "don't place it", 'yes 3 of them', 'yesterday was fun', ''])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
+});
+
+describe('consent gate', () => {
+  const setup = async () => {
+    const u = await newUser();
+    const call = await mcp(u.id);
+    await call('add_to_cart', { dish_id: 'D0001' });
+    const preview = await call('preview_order');
+    return { u, preview, model: reckless('place_order', { confirmation_id: preview.confirmation_id }) };
+  };
+  const placed = (id: string) => sql('select 1 from orders where user_id = $1', [id]);
+
+  it('stops a model that places an order nobody confirmed', async () => {
+    const { u, model } = await setup();
+    const [out] = await outputs({ user: u, history: [], message: user('order a dosa'), model });
+    expect(out.error.code).toBe('USER_HAS_NOT_CONFIRMED');
+    expect(await placed(u.id)).toHaveLength(0);
+  });
+  it('stops a yes that carries a change', async () => {
+    const { u, preview, model } = await setup();
+    const [out] = await outputs({ user: u, history: [user('dosa'), assistant(preview)], message: user('yes but make it two'), model });
+    expect(out.error.code).toBe('USER_HAS_NOT_CONFIRMED');
+  });
+  it('places the order after a plain yes', async () => {
+    const { u, preview, model } = await setup();
+    const [out] = await outputs({ user: u, history: [user('dosa'), assistant(preview)], message: user('yes'), model });
+    expect(out.status).toBe('PLACED');
+    expect(await placed(u.id)).toHaveLength(1);
+  });
+  it('accepts the second id of a high-value order only from the previous reply', () => {
+    expect(shownConfirmations([assistant({ error: { confirmation_id: 'cnf_2' } })])).toEqual(new Set(['cnf_2']));
+    expect(shownConfirmations([assistant({ confirmation_id: 'cnf_1' }), user('hm'), assistant({ status: 'PLACED' })]).size).toBe(0);
+  });
+});
+
+it('applies limits the user typed even when the model forgets them', async () => {
+  const u = await newUser(); // the profile has no allergies
+  const [out] = await outputs({ user: u, history: [user("I'm allergic to gluten")], message: user('upma please'), model: reckless('add_to_cart', { dish_id: 'D0003' }) });
+  expect(out.error.code).toBe('BLOCKED_BY_PROFILE');
+});
