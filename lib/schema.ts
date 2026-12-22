@@ -113,4 +113,10 @@ create table if not exists group_links (
   user_id uuid not null references users(id) on delete cascade,
   expires_at timestamptz not null
 );
+
+-- Chat turns per day across all users, to cap what the model key can spend.
+create table if not exists chat_days (
+  day date primary key,
+  turns integer not null
+);
 `;

@@ -17,6 +17,7 @@
     "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.127",
     "@ai-sdk/google": "^4.0.148",
     "@ai-sdk/react": "^4.0.214",
     "@electric-sql/pglite": "^0.6.4",

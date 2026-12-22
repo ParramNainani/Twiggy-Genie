@@ -41,7 +41,7 @@ async function connect(): Promise<Db> {
 
 /** Creates missing tables and loads the dataset once. Safe to run on every cold start. */
 async function prepare(db: Db) {
-  const [{ ready }] = await db.query(`select to_regclass('group_links') is not null as ready`);
+  const [{ ready }] = await db.query(`select to_regclass('chat_days') is not null as ready`);
   if (ready && (await db.query('select 1 from dishes limit 1')).length) return;
   const restaurants = (await import('../data/restaurants.json')).default;
   const dishes = (await import('../data/dishes.json')).default;

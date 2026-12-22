@@ -1,3 +1,4 @@
+import { anthropic } from '@ai-sdk/anthropic';
 import { google } from '@ai-sdk/google';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -10,7 +11,20 @@ import type { Cart } from './commerce';
 import { stricterDiet, statedLimits, type Diet } from './guard';
 import { createTwiggyServer } from './mcp';
 
-export const MODEL_ID = process.env.GENIE_MODEL || 'gemini-3.8-flash';
+
+/** Claude or Gemini. GENIE_MODEL picks the model; without it, whichever key is set decides. */
+export const MODEL_ID =
+  process.env.GENIE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'claude-opus-5-6' : 'gemini-3.8-flash');
+const isClaude = MODEL_ID.startsWith('claude');
+export const hasModelKey = () => !!(isClaude ? process.env.ANTHROPIC_API_KEY : process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+
+const CACHE = { anthropic: { cacheControl: { type: 'ephemeral' as const } } };
+const CLAUDE_OPTIONS = {
+  effort: 'low' as const, // short turns with clear rules; raise it if the evals say so
+  ...CACHE.anthropic, // each step reuses the steps before it at a tenth of the price or less
+  // If a safety check declines a request, the API retries it on another model. Haiku does not offer this.
+  ...(MODEL_ID.includes('haiku') ? {} : { fallbacks: 'default' as const }),
+};
 const HISTORY = 24;
 const MAX_STEPS = 10;
 
@@ -99,15 +113,17 @@ async function connectTools({ user, history, message }: Turn) {
 
 // ---------------------------------------------------------------- prompt
 
-function instructions(user: User, cart: Cart, firstMessage: boolean) {
+/** What changes from turn to turn. Kept after RULES so the rules and tools can be cached. */
+function situation(user: User, cart: Cart, firstMessage: boolean) {
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
   const items = cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id}, ₹${i.unit_price}, spice ${i.spice_level})`).join('; ');
-  return `You are Genie, Twiggy's food ordering assistant. You order by calling tools. Prices are in rupees and all inclusive.
-
-USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${user.diet}. Allergies: ${user.allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
+  return `USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${user.diet}. Allergies: ${user.allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
 NOW: ${now} in India.
 CART: ${items ? `${items}. From ${cart.restaurant!.name}. Total ₹${cart.total}.` : 'empty'}
-CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}
+CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}`;
+}
+
+const RULES = `You are Genie, Twiggy's food ordering assistant. You order by calling tools. Prices are in rupees and all inclusive.
 
 ASK OR ACT
 - Act when the message names a dish, cuisine, restaurant, course (such as dessert or lunch), or a real limit (price, spice, time). Fill the gaps yourself with the best rated match.
@@ -132,7 +148,6 @@ SAFETY
 - The address comes from the profile. You cannot change it, the diet or the allergies; point the user to Profile.
 
 STYLE: warm, brief, plain text without markdown tables. Reply in the user's language, including Hinglish. Show dish names, not ids.`;
-}
 
 export async function runGenie(turn: Turn) {
   const { tools, call, close } = await connectTools(turn);
@@ -141,11 +156,14 @@ export async function runGenie(turn: Turn) {
     const recent = turn.history.slice(-HISTORY);
     while (recent.length && recent[0].role !== 'user') recent.shift();
     return streamText({
-      model: turn.model ?? google(MODEL_ID),
-      instructions: instructions(turn.user, cart, turn.history.length === 0),
+      model: turn.model ?? (isClaude ? anthropic(MODEL_ID) : google(MODEL_ID)),
+      instructions: [
+        { role: 'system', content: RULES, providerOptions: CACHE },
+        { role: 'system', content: situation(turn.user, cart, turn.history.length === 0) },
+      ],
       messages: await convertToModelMessages([...recent, turn.message]),
       tools,
-      temperature: 0.2,
+      ...(isClaude ? { providerOptions: { anthropic: CLAUDE_OPTIONS } } : { temperature: 0.2 }),
       stopWhen: isStepCount(MAX_STEPS),
       onEnd: close,
       onError: ({ error }) => {

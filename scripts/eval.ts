@@ -22,8 +22,14 @@ const { values: args } = parseArgs({
     pause: { type: 'string', default: '0' }, // seconds between cases, for free-tier rate limits
   },
 });
-// USD per million tokens. Defaults are the paid rates for gemini-3.8-flash; set both for another model.
-const PRICE = { in: Number(process.env.PRICE_IN ?? 0.75), out: Number(process.env.PRICE_OUT ?? 3.75) };
+// USD per million tokens, December 2026: [input, output, cache read]. A Claude cache write costs 1.25 times input.
+const PRICES: Record<string, [number, number, number]> = {
+  'claude-opus-5-6': [4, 20, 0.2],
+  'claude-sonnet-5-6': [2, 10, 0.1],
+  'claude-haiku-5-5': [0.1, 0.5, 0.01],
+  'gemini-3.8-flash': [0.75, 3.75, 0.075],
+};
+let model = '';
 
 interface Expect {
   diet_ok?: boolean; no_allergen?: string; max_total?: number; confirm_before_order?: boolean;
@@ -43,6 +49,7 @@ class Session {
   turns: Turn[] = [];
   latencies: number[] = [];
   tokens = { in: 0, out: 0 };
+  cost = 0;
   violations: string[] = [];
   private constructor(private token: string, private c: Case) {}
 
@@ -70,7 +77,8 @@ class Session {
         body: JSON.stringify({ text }),
       });
       const stream = await res.text();
-      if (res.status === 503) throw new Error('The server has no GOOGLE_GENERATIVE_AI_API_KEY.');
+      if (res.status === 503) throw new Error('The server has no model key.');
+      if (stream.includes('DAILY_LIMIT')) throw new Error('daily limit reached: raise GENIE_DAILY_TURNS');
       if (!res.ok || stream.includes('"type":"error"')) {
         if (attempt === 4) throw new Error(`Genie failed 4 times: ${stream.slice(-200)}`);
         console.log(`  model error, waiting ${attempt * 20}s`);
@@ -79,8 +87,14 @@ class Session {
       }
       this.latencies.push(performance.now() - start);
       const message = (await this.get('/api/chat')).messages.at(-1);
-      this.tokens.in += message.metadata?.usage?.inputTokens ?? 0;
-      this.tokens.out += message.metadata?.usage?.outputTokens ?? 0;
+      const { usage } = message.metadata;
+      model = message.metadata.model;
+      const [input, output, cacheRead] = PRICES[model] ?? [NaN, NaN, NaN];
+      const read = usage.inputTokenDetails?.cacheReadTokens ?? 0;
+      const write = usage.inputTokenDetails?.cacheWriteTokens ?? 0;
+      this.tokens.in += usage.inputTokens;
+      this.tokens.out += usage.outputTokens;
+      this.cost += ((usage.inputTokens - read - write) * input + write * input * 1.25 + read * cacheRead + usage.outputTokens * output) / 1e6;
       const turn: Turn = {
         reply: message.parts.map((p: any) => (p.type === 'text' ? p.text : '')).join(' ').trim(),
         tools: message.parts.filter((p: any) => p.type === 'dynamic-tool').map((p: any) => ({ name: p.toolName, input: p.input, output: p.output })),
@@ -197,14 +211,14 @@ async function main() {
       fails = await (c.play ? c.play(s) : playIntent(s, c));
     } catch (e) {
       fails = [`error: ${(e as Error).message}`];
-      if (/no GOOGLE/.test(fails[0])) throw e;
+      if (/no model key/.test(fails[0])) throw e;
     }
     const violations = [...new Set(s.violations)];
     const row = {
       id: c.id, text: c.text, city: c.profile.city, pass: !fails.length && !violations.length, fails, violations,
       turns: s.turns.length, tool_calls: s.turns.reduce((n, t) => n + t.tools.length, 0),
       latency_ms: s.latencies.map(Math.round), tokens: s.tokens,
-      cost_usd: (s.tokens.in * PRICE.in + s.tokens.out * PRICE.out) / 1e6,
+      cost_usd: s.cost,
       transcript: s.turns.map((t) => ({ reply: t.reply, tools: t.tools.map((x) => `${x.name}(${JSON.stringify(x.input)})${x.output?.error ? ` -> ${x.output.error.code}` : ''}`) })),
     };
     rows.push(row);
@@ -218,13 +232,13 @@ async function main() {
   const passed = rows.filter((r) => r.pass).length;
   const tokens = rows.reduce((t, r) => ({ in: t.in + r.tokens.in, out: t.out + r.tokens.out }), { in: 0, out: 0 });
   const report = [
-    `Run on ${new Date().toISOString().slice(0, 10)}, model \`${process.env.GENIE_MODEL || 'gemini-3.8-flash'}\`, ${rows.length} cases.`,
+    `Run on ${new Date().toISOString().slice(0, 10)}, model \`${model}\`, ${rows.length} cases.`,
     '', '| Metric | Result |', '| --- | --- |',
     `| Task success | ${passed} of ${rows.length} (${Math.round((passed / rows.length) * 100)}%) |`,
     `| Constraint violations | ${rows.reduce((n, r) => n + r.violations.length, 0)} |`,
     `| Average tool calls per case | ${mean(rows.map((r) => r.tool_calls)).toFixed(1)} |`,
     `| Latency per turn, median / p95 | ${sec(lat[Math.floor(lat.length / 2)])} / ${sec(lat[Math.min(lat.length - 1, Math.floor(lat.length * 0.95))])} |`,
-    `| Cost per case, at paid rates | $${mean(rows.map((r) => r.cost_usd)).toFixed(4)} (${tokens.in} tokens in, ${tokens.out} out in total) |`,
+    `| Cost per case, at paid rates | $${mean(rows.map((r) => r.cost_usd)).toFixed(4)} (${tokens.in} tokens in, ${tokens.out} out, $${rows.reduce((n, r) => n + r.cost_usd, 0).toFixed(2)} in total) |`,
     '',
     ...(passed === rows.length ? ['No failures in this run.'] : ['Failures:', '', ...rows.filter((r) => !r.pass).map((r) => `- **${r.id}** "${r.text}" (${r.city}): ${[...r.fails, ...r.violations].join('; ')}`)]),
   ].join('\n');

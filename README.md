@@ -16,7 +16,7 @@ Needs Node 22.
 
 ```bash
 npm install
-cp .env.example .env.local     # add GOOGLE_GENERATIVE_AI_API_KEY for the chat
+cp .env.example .env.local     # add ANTHROPIC_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY for the chat
 npm run dev                    # http://localhost:3000
 ```
 
@@ -104,7 +104,8 @@ Not run yet.
 
 1. Import this repository at [vercel.com/new](https://vercel.com/new). The defaults are right.
 2. In the project, open **Storage**, create a **Neon** Postgres database and connect it. This sets `DATABASE_URL`.
-3. In **Settings, Environment Variables**, add `GOOGLE_GENERATIVE_AI_API_KEY` from [AI Studio](https://aistudio.google.com/apikey).
+3. In **Settings, Environment Variables**, add `ANTHROPIC_API_KEY` from the [Claude Console](https://platform.claude.com), or
+   `GOOGLE_GENERATIVE_AI_API_KEY` from [AI Studio](https://aistudio.google.com/apikey). `GENIE_MODEL` picks another model.
 4. Redeploy, then check it: `npm run mcp:smoke -- https://YOUR-APP`.
 
 Use the production domain. Preview URLs may sit behind Vercel's login, which blocks MCP clients.
@@ -116,4 +117,5 @@ Use the production domain. Preview URLs may sit behind Vercel's login, which blo
 - A user without a location pin is placed at the city centre. ETA is preparation time plus road distance (straight line × 1.3) at 25 km/h.
 - The dataset labels seven allergens. Fish and anything else a user types are matched by dish name only.
 - `/api/eval/token` is open because the brief requires it. It can create users but never reach an existing one.
+- Genie answers at most `GENIE_DAILY_TURNS` messages a day (400 by default) across all users, to cap the model bill.
 - MCP uses bearer tokens, not OAuth, so assistants that accept only OAuth connectors cannot connect directly.

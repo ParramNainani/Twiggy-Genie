@@ -1,6 +1,6 @@
 import { createUIMessageStreamResponse, toUIMessageStream, type UIMessage } from 'ai';
 import { z } from 'zod';
-import { runGenie, MODEL_ID } from '@/lib/agent';
+import { hasModelKey, runGenie, MODEL_ID } from '@/lib/agent';
 import { db } from '@/lib/db';
 import { TwiggyError } from '@/lib/errors';
 import { body, requireUser, route } from '@/lib/http';
@@ -20,6 +20,15 @@ async function save(userId: string, messages: UIMessage[]) {
   );
 }
 
+/** Anyone can sign up, so the model key needs a ceiling. MCP and the REST API are not affected. */
+async function countTurn() {
+  const [{ turns }] = await (await db()).query(
+    `insert into chat_days values (current_date, 1) on conflict (day) do update set turns = chat_days.turns + 1 returning turns`,
+  );
+  if (turns > (Number(process.env.GENIE_DAILY_TURNS) || 400))
+    throw new TwiggyError('DAILY_LIMIT', 'Genie has reached its limit for today. Try again tomorrow.', {}, 429);
+}
+
 export const GET = (req: Request) => route(async () => ({ messages: await load((await requireUser(req)).id) }));
 export const DELETE = (req: Request) =>
   route(async () => {
@@ -31,8 +40,9 @@ export const POST = (req: Request) =>
   route(async () => {
     const user = await requireUser(req);
     const { text } = await body(req, z.object({ text: z.string().trim().min(1).max(1000) }));
-    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY)
-      throw new TwiggyError('NO_MODEL_KEY', 'Genie has no model key. Set GOOGLE_GENERATIVE_AI_API_KEY.', {}, 503);
+    if (!hasModelKey())
+      throw new TwiggyError('NO_MODEL_KEY', 'Genie has no model key. Set ANTHROPIC_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY.', {}, 503);
+    await countTurn();
     const history = await load(user.id);
     const message: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
     const result = await runGenie({ user, history, message });
