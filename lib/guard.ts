@@ -1,0 +1,122 @@
+/**
+ * The diet and allergen rules. Every path that shows, adds, previews or orders a dish calls
+ * `violations`, so there is one place to read and one place to be wrong.
+ */
+export const DIETS = ['nonveg', 'eggetarian', 'veg', 'jain'] as const; // loosest to strictest
+export type Diet = (typeof DIETS)[number];
+
+export interface Limits {
+  diet: Diet;
+  avoid: string[];
+}
+export interface GuardedDish {
+  name: string;
+  veg_type: string;
+  jain_friendly: boolean;
+  allergens: string[];
+}
+
+const ALLERGENS: Record<string, string[]> = {
+  peanut: ['peanut', 'groundnut', 'moongfali', 'mungfali'],
+  tree_nut: ['tree nut', 'treenut', 'cashew', 'kaju', 'almond', 'badam', 'walnut', 'pistachio', 'pista'],
+  dairy: ['dairy', 'milk', 'lactose', 'doodh'],
+  gluten: ['gluten', 'wheat', 'maida'],
+  soy: ['soy', 'soya', 'soybean'],
+  egg: ['egg', 'anda'],
+  shellfish: ['shellfish', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga'],
+  fish: ['fish', 'machli'],
+};
+export const KNOWN_ALLERGENS = Object.keys(ALLERGENS);
+
+const WORDS: [string, string][] = Object.entries(ALLERGENS).flatMap(([id, words]) =>
+  words.map((w): [string, string] => [w, id]),
+);
+
+/** "Peanuts" -> [peanut], "nuts" -> [peanut, tree_nut], "sesame" -> [sesame] (kept, matched by name). */
+export function normalizeAllergen(raw: string): string[] {
+  const word = raw.toLowerCase().trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+  if (!word) return [];
+  const singular = word.replace(/s$/, '');
+  if (singular === 'nut') return ['peanut', 'tree_nut'];
+  const hit = WORDS.find(([w]) => w === word || w === singular);
+  return [hit ? hit[1] : singular.slice(0, 40)];
+}
+export const normalizeAllergens = (list: string[]) => [...new Set(list.flatMap(normalizeAllergen))].sort();
+
+export function normalizeDiet(raw: string): Diet | null {
+  const d = raw.toLowerCase().replace(/[^a-z]/g, '');
+  if (d === 'vegetarian') return 'veg';
+  if (d === 'nonvegetarian' || d === 'any') return 'nonveg';
+  if (d === 'egg' || d === 'eggitarian') return 'eggetarian';
+  return (DIETS as readonly string[]).includes(d) ? (d as Diet) : null;
+}
+
+export const stricterDiet = (a: Diet, b?: Diet | null): Diet =>
+  b && DIETS.indexOf(b) > DIETS.indexOf(a) ? b : a;
+
+/** Combines limits. The result is never looser than either side. */
+export const tighten = (a: Limits, b: { diet?: Diet | null; avoid?: string[] }): Limits => ({
+  diet: stricterDiet(a.diet, b.diet),
+  avoid: normalizeAllergens([...a.avoid, ...(b.avoid ?? [])]),
+});
+
+// The dataset does not list "fish" at all, and a label can be wrong, so the name counts too.
+const FROM_NAME: [RegExp, string][] = [
+  [/peanut|chikki/i, 'peanut'],
+  [/paneer|butter|custard|rasmalai/i, 'dairy'],
+  [/prawn|shrimp|crab|lobster/i, 'shellfish'],
+  [/\bfish\b/i, 'fish'],
+  [/\begg\b/i, 'egg'],
+];
+export const dishAllergens = (dish: GuardedDish): string[] => [
+  ...new Set([...dish.allergens, ...FROM_NAME.filter(([re]) => re.test(dish.name)).map(([, a]) => a)]),
+];
+
+/** Why this dish may not be ordered under these limits. Empty means it is allowed. */
+export function violations(dish: GuardedDish, limits: Limits): string[] {
+  const why: string[] = [];
+  const { diet } = limits;
+  if (diet === 'jain' && !(dish.veg_type === 'veg' && dish.jain_friendly)) why.push('not Jain-friendly');
+  if (diet === 'veg' && dish.veg_type !== 'veg') why.push(`not vegetarian (${dish.veg_type})`);
+  if (diet === 'eggetarian' && dish.veg_type === 'nonveg') why.push('contains meat or seafood');
+  const has = dishAllergens(dish);
+  const name = dish.name.toLowerCase();
+  for (const a of limits.avoid) if (has.includes(a) || name.includes(a.replace('_', ' '))) why.push(`contains ${a}`);
+  return why;
+}
+
+/**
+ * Limits a person states in chat ("I'm vegetarian", "no peanuts", "soy se allergy hai").
+ * Genie applies these in code on top of whatever the model remembers to pass. Reading too much
+ * only makes the order stricter, so this errs on that side.
+ */
+export function statedLimits(text: string): { diet: Diet | null; avoid: string[] } {
+  const t = text.toLowerCase().replace(/[’`]/g, "'");
+  let diet: Diet | null = null;
+  const self = /(?:\bi am|\bi'm|\bim|\bwe are|\bwe're|\bmain|\bmai|\bhum)\s+(?:a |an |pure |strictly |strict )*(jain|vegetarian|veg|eggetarian)\b/g;
+  for (const m of t.matchAll(self)) diet = stricterDiet(diet ?? 'nonveg', normalizeDiet(m[1]));
+  if (/\bpure veg\b/.test(t)) diet = stricterDiet(diet ?? 'nonveg', 'veg');
+
+  const avoid: string[] = [];
+  if (/(?:\bi am|\bi'm|\bim|\bmain)\s+(?:a )?vegan\b/.test(t)) {
+    diet = stricterDiet(diet ?? 'nonveg', 'veg');
+    avoid.push('dairy');
+  }
+  const known = (chunk: string) => {
+    for (const w of chunk.split(/,|\/|&|\band\b|\bor\b|\baur\b|\bya\b/)) {
+      const first = w.trim().replace(/^(?:any|no|to) /, '');
+      for (const n of [2, 1]) {
+        const ids = normalizeAllergen(first.split(/\s+/).slice(0, n).join(' '));
+        if (ids.length && ids.every((id) => id in ALLERGENS)) {
+          avoid.push(...ids);
+          break;
+        }
+      }
+    }
+  };
+  for (const m of t.matchAll(/\b(?:no|without|avoid|except|bina|(?:can't|cannot|don't|do not) (?:eat|have))\s+([^.;!?\n]+)/g)) known(m[1]);
+  for (const m of t.matchAll(/(?<!not )\ballergic to\s+([^.;!?\n]+)/g)) known(m[1]);
+  const word = [...WORDS.map(([w]) => w), 'nut'].join('|');
+  for (const m of t.matchAll(new RegExp(`\\b(${word})s?[- ](?:free|allergy|nahi|mat|se allergy)\\b`, 'g'))) known(m[1]);
+  return { diet, avoid: normalizeAllergens(avoid) };
+}

@@ -1,0 +1,70 @@
+import { SCHEMA } from './schema';
+
+export type Query = <T = Record<string, any>>(sql: string, params?: unknown[]) => Promise<T[]>;
+export interface Db {
+  query: Query;
+  tx: <T>(fn: (q: Query) => Promise<T>) => Promise<T>;
+}
+
+async function connect(): Promise<Db> {
+  if (process.env.DATABASE_URL) {
+    const { Pool } = (await import('pg')).default;
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    return {
+      query: async (sql, params) => (await pool.query(sql, params)).rows as any,
+      tx: async (fn) => {
+        const client = await pool.connect();
+        try {
+          await client.query('begin');
+          const out = await fn(async (sql, params) => (await client.query(sql, params)).rows as any);
+          await client.query('commit');
+          return out;
+        } catch (e) {
+          await client.query('rollback');
+          throw e;
+        } finally {
+          client.release();
+        }
+      },
+    };
+  }
+  if (process.env.VERCEL) throw new Error('DATABASE_URL is not set');
+  // Local dev and tests: the same Postgres SQL, running in-process.
+  const { PGlite } = await import('@electric-sql/pglite');
+  const lite = await PGlite.create(process.env.PGLITE_DIR ?? '.pglite');
+  return {
+    query: async (sql, params) => (await lite.query(sql, params as any[])).rows as any,
+    tx: (fn) =>
+      lite.transaction((t) => fn(async (sql, params) => (await t.query(sql, params as any[])).rows as any)) as any,
+  };
+}
+
+/** Creates missing tables and loads the dataset once. Safe to run on every cold start. */
+async function prepare(db: Db) {
+  const [{ ready }] = await db.query(`select to_regclass('group_links') is not null as ready`);
+  if (ready && (await db.query('select 1 from dishes limit 1')).length) return;
+  const restaurants = (await import('../data/restaurants.json')).default;
+  const dishes = (await import('../data/dishes.json')).default;
+  await db.tx(async (q) => {
+    await q('select pg_advisory_xact_lock(7201)'); // two cold starts must not seed twice
+    for (const statement of SCHEMA.replace(/--.*$/gm, '').split(';')) if (statement.trim()) await q(statement);
+    for (const [table, rows] of [['restaurants', restaurants], ['dishes', dishes]] as const) {
+      await q(
+        `insert into ${table} select * from jsonb_populate_recordset(null::${table}, $1::jsonb) on conflict do nothing`,
+        [JSON.stringify(rows)],
+      );
+    }
+  });
+}
+
+const store = globalThis as unknown as { twiggyDb?: Promise<Db> };
+
+export function db(): Promise<Db> {
+  store.twiggyDb ??= connect()
+    .then(async (d) => (await prepare(d), d))
+    .catch((e) => {
+      store.twiggyDb = undefined; // let the next request retry
+      throw e;
+    });
+  return store.twiggyDb;
+}
