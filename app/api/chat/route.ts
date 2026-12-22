@@ -1,0 +1,53 @@
+import { createUIMessageStreamResponse, toUIMessageStream, type UIMessage } from 'ai';
+import { z } from 'zod';
+import { runGenie, MODEL_ID } from '@/lib/agent';
+import { db } from '@/lib/db';
+import { TwiggyError } from '@/lib/errors';
+import { body, requireUser, route } from '@/lib/http';
+
+export const maxDuration = 120;
+
+// History lives on the server. If the browser sent it, a page could invent a preview the user never saw.
+async function load(userId: string): Promise<UIMessage[]> {
+  const [row] = await (await db()).query('select messages from chats where user_id = $1', [userId]);
+  return row?.messages ?? [];
+}
+async function save(userId: string, messages: UIMessage[]) {
+  await (await db()).query(
+    `insert into chats (user_id, messages) values ($1, $2::jsonb)
+     on conflict (user_id) do update set messages = excluded.messages, updated_at = now()`,
+    [userId, JSON.stringify(messages.slice(-60))],
+  );
+}
+
+export const GET = (req: Request) => route(async () => ({ messages: await load((await requireUser(req)).id) }));
+export const DELETE = (req: Request) =>
+  route(async () => {
+    await save((await requireUser(req)).id, []);
+    return { ok: true };
+  });
+
+export const POST = (req: Request) =>
+  route(async () => {
+    const user = await requireUser(req);
+    const { text } = await body(req, z.object({ text: z.string().trim().min(1).max(1000) }));
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY)
+      throw new TwiggyError('NO_MODEL_KEY', 'Genie has no model key. Set GOOGLE_GENERATIVE_AI_API_KEY.', {}, 503);
+    const history = await load(user.id);
+    const message: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
+    const result = await runGenie({ user, history, message });
+    void result.consumeStream(); // finish and save the turn even if the browser disconnects
+    return createUIMessageStreamResponse({
+      stream: toUIMessageStream({
+        stream: result.stream,
+        originalMessages: [...history, message],
+        generateMessageId: () => crypto.randomUUID(),
+        sendReasoning: false,
+        messageMetadata: ({ part }) =>
+          part.type === 'finish' ? { model: MODEL_ID, usage: part.totalUsage } : undefined,
+        onError: (e) =>
+          /quota|rate|429/i.test(String(e)) ? 'Genie is getting too many requests. Try again in a minute.' : 'Genie could not answer. Try again.',
+        onEnd: ({ messages }) => save(user.id, messages),
+      }),
+    });
+  });
