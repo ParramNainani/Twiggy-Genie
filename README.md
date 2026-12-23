@@ -90,7 +90,17 @@ The same operations are available over REST with the same token: `GET /api/resta
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->
-Not run yet.
+Run on 2026-12-23, model `claude-sonnet-5-5`, 52 cases.
+
+| Metric | Result |
+| --- | --- |
+| Task success | 52 of 52 (100%) |
+| Constraint violations | 0 |
+| Average tool calls per case | 3.1 |
+| Latency per turn, median / p95 | 3.9 s / 7.6 s |
+| Cost per case, at paid rates | $0.0214 (1639485 tokens in, 24574 out, $1.11 in total) |
+
+No failures in this run.
 <!-- eval:end -->
 
 ## Also included
