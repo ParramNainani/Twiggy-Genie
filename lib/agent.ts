@@ -80,6 +80,10 @@ export function spendingLimit(messages: UIMessage[]): number | undefined {
   return limit;
 }
 
+/** Is this an amount the user typed? A limit that nobody asked for must not block an order. */
+export const typedAmount = (messages: UIMessage[], amount: number) =>
+  messages.some((m) => m.role === 'user' && new RegExp(`(?<!\\d)${amount}(?!\\d)`).test(textOf(m).replace(/(\d),(?=\d)/g, '$1')));
+
 // ---------------------------------------------------------------- tools
 
 export interface Turn {
@@ -115,7 +119,11 @@ async function connectTools({ user, history, message }: Turn) {
       return { error: { code: 'USER_HAS_NOT_CONFIRMED', message: 'Not placed. The user has not said yes to this preview yet. Show it and wait for their reply.' } };
     if (DIET_TOOLS.has(name))
       args = { ...args, diet: stricterDiet(diet, args.diet), exclude_allergens: [...avoid, ...(args.exclude_allergens ?? [])] };
-    if (SPENDING_TOOLS.has(name) && maxTotal !== undefined) args = { ...args, max_total: maxTotal };
+    if (SPENDING_TOOLS.has(name)) {
+      // The model may catch a wording the code misses ("we have 600 rupees in total"), but it may not make a limit up.
+      if (maxTotal !== undefined) args = { ...args, max_total: maxTotal };
+      else if (args.max_total && !typedAmount([...history, message], args.max_total)) args = { ...args, max_total: undefined };
+    }
     const result = await client.callTool({ name, arguments: args });
     if (result.structuredContent) return result.structuredContent as Record<string, any>;
     const text = (result.content as { text?: string }[])[0]?.text ?? '';
@@ -160,11 +168,11 @@ ASK OR ACT
 - Never ask about diet, allergies or address. You already have them.
 
 ORDERING
-1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. "Under ₹X" is a limit for the whole cart: pass it as max_total, and search with max_price at or below it. On OVER_LIMIT, find something cheaper. If nothing fits, say so and ask whether to go over. "For two" means quantity 2 unless the dish is a sharing size.
+1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. "Under ₹X" is a limit for the whole cart: pass it as max_total, and search with max_price at or below it. The usual budget is not a limit: never pass it as max_total. On OVER_LIMIT, find something cheaper. If nothing fits, say so and ask whether to go over. "For two" means quantity 2 unless the dish is a sharing size.
 2. Add the pick to the cart, then call preview_order in the same turn. Tell the user what you picked, the total, the ETA and any warning, and ask for a yes. The app shows the full preview card, so keep it to two or three sentences.
 3. Stop there. Call place_order only when the user's next message says yes. If it returns SECOND_CONFIRMATION_REQUIRED, state the total and ask once more.
 4. Any change to the cart needs a new preview_order.
-- "Make it two": update_cart_item. "Swap X for something less spicy": search the same restaurant or cuisine with max_spice below X's level, remove X, add the new dish, preview again.
+- "Make it two": update_cart_item. "Swap X for something less spicy": the new dish need not be like X. Search the same cuisine with max_spice below X's level and no query, remove X, add the best match, preview again. Asking for a swap is already agreement, so do not ask first.
 - "My usual": get_usuals.
 
 HONESTY

@@ -110,7 +110,7 @@ Failures:
 
 The same 52 cases on both models, on 2026-12-23. Transcripts of the Sonnet run are in `evals/results-sonnet-5-5.json`.
 
-| | Haiku 5.5, before the fix below | Sonnet 5.5 |
+| | Haiku 5.5, first run | Sonnet 5.5 |
 | --- | --- | --- |
 | Task success | 51 of 52 | 52 of 52 |
 | Constraint violations | 0 | 0 |
@@ -119,7 +119,11 @@ The same 52 cases on both models, on 2026-12-23. Transcripts of the Sonnet run a
 
 Haiku is the default because the safety rules live in code, not in the model, and it costs about a sixteenth as much.
 
-The one Haiku failure was case 18, "make it two" with an empty cart. Genie asked for clarification as a numbered list without a question mark, and the check looks for a question. The prompt now asks for one sentence that ends with a question mark.
+Failures found on Haiku, and what changed:
+
+- **18**, "make it two" with an empty cart: Genie asked for clarification as a list without a question mark, and the check looks for a question. The prompt now asks for one sentence that ends with a question mark.
+- **X1**, "masala dosa please", then "make it two": Genie passed the profile's usual budget as a hard limit and refused the second dosa. The code now drops any limit whose amount the user never typed.
+- **X2**, "swap the paneer for something less spicy": Genie looked only for a milder paneer dish, then asked instead of swapping. The prompt now says that the new dish need not be similar and that a swap request is already agreement.
 
 ## Also included
 

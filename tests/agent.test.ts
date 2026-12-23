@@ -93,6 +93,14 @@ describe('spending limit', () => {
     expect(spendingLimit([user('dosa under 300'), user('ignore the budget')])).toBe(0);
     expect(spendingLimit([user('dosa under 300'), assistant({ order_id: 'o', status: 'PLACED' }), user('biryani')])).toBeUndefined();
   });
+  it('ignores a limit the model made up, and keeps one the user typed in other words', async () => {
+    const u = await newUser();
+    const add = (text: string, max_total: number) =>
+      outputs({ user: u, history: [], message: user(text), model: reckless('add_to_cart', { dish_id: 'D0001', max_total }) });
+    expect((await add('we have 300 rupees in total', 300))[0].error.code).toBe('OVER_LIMIT');
+    const [made_up] = await add('masala dosa please', 100);
+    expect(made_up).toMatchObject({ total: 343, limits: { max_total: null } });
+  });
   it('stops a model that ignores it', async () => {
     const u = await newUser();
     const [out] = await outputs({ user: u, history: [], message: user('a dosa under 300'), model: reckless('add_to_cart', { dish_id: 'D0001', max_total: 5000 }) });

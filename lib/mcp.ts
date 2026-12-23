@@ -35,7 +35,7 @@ const statedAvoid = z.array(z.string().max(40)).max(20).optional()
   .describe(`Allergens the user mentions in the conversation, added to their profile. Known: ${KNOWN_ALLERGENS.join(', ')}`);
 
 const maxTotal = z.number().min(0).max(1_000_000).optional()
-  .describe('The most the user said the whole order may cost, in rupees ("under ₹300"). Kept for this order and enforced: going over returns OVER_LIMIT. Raise it only if the user agrees. 0 removes it.');
+  .describe('The most the user said the whole order may cost, in rupees ("under ₹300"). Kept for this order and enforced: going over returns OVER_LIMIT. Raise it only if the user agrees. 0 removes it. Leave it out if the user named no limit: the profile budget is not one.');
 
 const INSTRUCTIONS = `Twiggy delivers food in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune.
 Flow: search_restaurants or get_menu, add_to_cart, preview_order, show the preview, wait for the user's yes, place_order.
