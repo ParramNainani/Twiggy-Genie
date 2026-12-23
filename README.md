@@ -90,17 +90,20 @@ The same operations are available over REST with the same token: `GET /api/resta
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->
-Run on 2026-12-23, model `claude-sonnet-5-5`, 52 cases.
+Run on 2026-12-23, model `claude-haiku-5-5`, 52 cases.
 
 | Metric | Result |
 | --- | --- |
-| Task success | 52 of 52 (100%) |
+| Task success | 50 of 52 (96%) |
 | Constraint violations | 0 |
 | Average tool calls per case | 3.1 |
-| Latency per turn, median / p95 | 3.9 s / 7.6 s |
-| Cost per case, at paid rates | $0.0214 (1639485 tokens in, 24574 out, $1.11 in total) |
+| Latency per turn, median / p95 | 3.7 s / 6.3 s |
+| Cost per case, at paid rates | $0.0013 (1404998 tokens in, 37333 out, $0.07 in total) |
 
-No failures in this run.
+Failures:
+
+- **X1** "masala dosa please → make it two" (Bengaluru): quantity was not set to two with a new preview
+- **X2** "spicy paneer dish → swap the paneer for something less spicy" (Delhi): the swap did not end with one milder dish
 <!-- eval:end -->
 
 ### Choosing the model
