@@ -86,7 +86,7 @@ The same operations are available over REST with the same token: `GET /api/resta
 
 ## Evals
 
-`npm run eval` runs all 40 sample intents and 4 multi-turn cases through the chat endpoint, plays the user's side, and grades the
+`npm run eval` runs all 40 sample intents and 12 harder cases (X1 to X12) through the chat endpoint, plays the user's side, and grades the
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->

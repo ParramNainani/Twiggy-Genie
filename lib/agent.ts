@@ -14,7 +14,7 @@ import { createTwiggyServer } from './mcp';
 
 /** Claude or Gemini. GENIE_MODEL picks the model; without it, whichever key is set decides. */
 export const MODEL_ID =
-  process.env.GENIE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'claude-sonnet-5-6' : 'gemini-3.8-flash');
+  process.env.GENIE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'claude-sonnet-5-5' : 'gemini-3.8-flash');
 const isClaude = MODEL_ID.startsWith('claude');
 export const hasModelKey = () => !!(isClaude ? process.env.ANTHROPIC_API_KEY : process.env.GOOGLE_GENERATIVE_AI_API_KEY);
 
