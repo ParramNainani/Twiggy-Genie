@@ -3,6 +3,7 @@ import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import { isYes, runGenie, shownConfirmations, spendingLimit } from '@/lib/agent';
+import { addToCart } from '@/lib/commerce';
 import { mcp, newUser, sql } from './helpers';
 
 const user = (text: string): UIMessage => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] });
@@ -72,6 +73,13 @@ it('applies limits the user typed even when the model forgets them', async () =>
   const u = await newUser(); // the profile has no allergies
   const [out] = await outputs({ user: u, history: [user("I'm allergic to gluten")], message: user('upma please'), model: reckless('add_to_cart', { dish_id: 'D0003' }) });
   expect(out.error.code).toBe('BLOCKED_BY_PROFILE');
+});
+
+it('blocks the preview when an allergy comes up after the dish is in the cart', async () => {
+  const u = await newUser();
+  await addToCart(u.id, { dish_id: 'D0003' });
+  const [out] = await outputs({ user: u, history: [user('upma please')], message: user("oh wait, I'm allergic to gluten"), model: reckless('preview_order', {}) });
+  expect(out.error.code).toBe('CART_BLOCKED');
 });
 
 describe('spending limit', () => {

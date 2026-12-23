@@ -302,10 +302,13 @@ function assertOrderable(cart: Cart) {
   if (isOverLimit(cart)) throw overLimit(cart.total, cart.limits.max_total!);
 }
 
-export async function previewOrder(userId: string, maxTotal?: number) {
+export async function previewOrder(userId: string, input: Pick<AddInput, 'diet' | 'exclude_allergens' | 'max_total'> = {}) {
   const user = await mustGetUser(userId);
   const { query } = await db();
-  await setMaxTotal(query, userId, maxTotal);
+  // An allergy can come up after the dish is already in the cart, so limits are tightened here too.
+  const stated = tighten({ diet: input.diet ?? 'nonveg', avoid: input.exclude_allergens ?? [] }, await cartLimits(query, userId));
+  await query('update carts set diet = $2, avoid = $3 where user_id = $1', [userId, stated.diet === 'nonveg' ? null : stated.diet, stated.avoid]);
+  await setMaxTotal(query, userId, input.max_total);
   const cart = await readCart(query, user);
   assertOrderable(cart);
   const warnings: string[] = [];

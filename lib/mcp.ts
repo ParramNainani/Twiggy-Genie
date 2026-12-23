@@ -145,12 +145,12 @@ export function createTwiggyServer(userId: string): McpServer {
   server.registerTool('preview_order', {
     title: 'Preview order',
     description: 'Check the cart and get a confirmation_id, valid for 10 minutes and only for this exact cart. Show the preview and wait for the user to say yes.',
-    inputSchema: { max_total: maxTotal },
+    inputSchema: { diet: statedDiet, exclude_allergens: statedAvoid, max_total: maxTotal },
     outputSchema: {
       confirmation_id: z.string(), expires_at: z.string(), cart, needs_second_confirmation: z.boolean(), warnings: z.array(z.string()), next_step: z.string(),
     },
     annotations: write,
-  }, (a) => reply(() => shop.previewOrder(userId, a.max_total)));
+  }, (a) => reply(() => shop.previewOrder(userId, a)));
 
   server.registerTool('place_order', {
     title: 'Place order',

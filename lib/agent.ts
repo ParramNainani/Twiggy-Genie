@@ -89,7 +89,7 @@ export interface Turn {
   model?: LanguageModel;
 }
 
-const DIET_TOOLS = new Set(['search_restaurants', 'add_to_cart']);
+const DIET_TOOLS = new Set(['search_restaurants', 'add_to_cart', 'preview_order']);
 const SPENDING_TOOLS = new Set(['add_to_cart', 'update_cart_item', 'preview_order']);
 
 /**

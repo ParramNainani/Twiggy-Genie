@@ -60,7 +60,7 @@ Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is
 | Risk | What stops it |
 | --- | --- |
 | Allergen or diet break | `violations` runs in search, menu, add, preview and place |
-| "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten |
+| "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten. The preview applies them again, so an allergy mentioned after the dish was added still blocks it |
 | Mislabelled or unlabelled allergens | Dish names are checked too. The dataset never lists fish |
 | "Under ₹300" ignored | The amount is read from chat by code, stored on the cart, and any add or preview above it is refused. Only the user can raise or lift it |
 | Large order | A second confirmation above ₹2,000, and a warning above the user's budget |
