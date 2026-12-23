@@ -94,16 +94,13 @@ Run on 2026-12-23, model `claude-haiku-5-5`, 52 cases.
 
 | Metric | Result |
 | --- | --- |
-| Task success | 50 of 52 (96%) |
+| Task success | 52 of 52 (100%) |
 | Constraint violations | 0 |
-| Average tool calls per case | 3.1 |
-| Latency per turn, median / p95 | 3.7 s / 6.3 s |
-| Cost per case, at paid rates | $0.0013 (1404998 tokens in, 37333 out, $0.07 in total) |
+| Average tool calls per case | 3.2 |
+| Latency per turn, median / p95 | 3.6 s / 5.3 s |
+| Cost per case, at paid rates | $0.0013 (1440106 tokens in, 36101 out, $0.07 in total) |
 
-Failures:
-
-- **X1** "masala dosa please → make it two" (Bengaluru): quantity was not set to two with a new preview
-- **X2** "spicy paneer dish → swap the paneer for something less spicy" (Delhi): the swap did not end with one milder dish
+No failures in this run.
 <!-- eval:end -->
 
 ### Choosing the model
