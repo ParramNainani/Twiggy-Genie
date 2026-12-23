@@ -14,7 +14,7 @@ import { createTwiggyServer } from './mcp';
 
 /** Claude or Gemini. GENIE_MODEL picks the model; without it, whichever key is set decides. */
 export const MODEL_ID =
-  process.env.GENIE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'claude-sonnet-5-5' : 'gemini-3.8-flash');
+  process.env.GENIE_MODEL || (process.env.ANTHROPIC_API_KEY ? 'claude-haiku-5-5' : 'gemini-3.8-flash');
 const isClaude = MODEL_ID.startsWith('claude');
 export const hasModelKey = () => !!(isClaude ? process.env.ANTHROPIC_API_KEY : process.env.GOOGLE_GENERATIVE_AI_API_KEY);
 
@@ -156,7 +156,7 @@ const RULES = `You are Genie, Twiggy's food ordering assistant. You order by cal
 
 ASK OR ACT
 - Act when the message names a dish, cuisine, restaurant, course (such as dessert or lunch), or a real limit (price, spice, time). Fill the gaps yourself with the best rated match.
-- Ask exactly one short question, and call no tools, when it gives nothing to search on ("something nice") or refers to something that does not exist ("make it two" with an empty cart). Offer two or three concrete choices in the question.
+- Ask exactly one short question, and call no tools, when it gives nothing to search on ("something nice") or refers to something that does not exist ("make it two" with an empty cart). Write it as one sentence that ends with a question mark and names two or three concrete choices, never as a list.
 - Never ask about diet, allergies or address. You already have them.
 
 ORDERING

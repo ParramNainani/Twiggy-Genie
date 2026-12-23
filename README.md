@@ -103,6 +103,21 @@ Run on 2026-12-23, model `claude-sonnet-5-5`, 52 cases.
 No failures in this run.
 <!-- eval:end -->
 
+### Choosing the model
+
+The same 52 cases on both models, on 2026-12-23. Transcripts of the Sonnet run are in `evals/results-sonnet-5-5.json`.
+
+| | Haiku 5.5, before the fix below | Sonnet 5.5 |
+| --- | --- | --- |
+| Task success | 51 of 52 | 52 of 52 |
+| Constraint violations | 0 | 0 |
+| Latency per turn, median / p95 | 3.3 s / 5.5 s | 3.9 s / 7.6 s |
+| Cost of the run | $0.07 | $1.11 |
+
+Haiku is the default because the safety rules live in code, not in the model, and it costs about a sixteenth as much.
+
+The one Haiku failure was case 18, "make it two" with an empty cart. Genie asked for clarification as a numbered list without a question mark, and the check looks for a question. The prompt now asks for one sentence that ends with a question mark.
+
 ## Also included
 
 - **Group orders**: "Order with friends" in the cart gives a link. Friends add dishes that fit the host's diet and allergies.
