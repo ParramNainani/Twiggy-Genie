@@ -146,19 +146,20 @@ async function connectTools({ user, history, message }: Turn) {
       }),
     ]),
   );
-  return { tools, call, close: () => client.close() };
+  return { tools, call, consented, close: () => client.close() };
 }
 
 // ---------------------------------------------------------------- prompt
 
 /** What changes from turn to turn. Kept after RULES so the rules and tools can be cached. */
-function situation(user: User, cart: Cart, firstMessage: boolean, weather: Weather | null) {
+function situation(user: User, cart: Cart, firstMessage: boolean, weather: Weather | null, agreedTo?: string) {
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
   const items = cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id}, ₹${i.unit_price}, spice ${i.spice_level})`).join('; ');
   return `USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${user.diet}. Allergies: ${user.allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
 NOW: ${now} in India.${weather ? ` ${weather.temp}°C and ${weather.rain ? 'raining' : 'dry'} in ${user.city}.` : ''}
 CART: ${items ? `${items}. From ${cart.restaurant!.name}. Total ₹${cart.total}.` : 'empty'}
-CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}`;
+CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}${agreedTo ? `
+CONSENT: the user just said yes to preview ${agreedTo}. Call place_order with it now.` : ''}`;
 }
 
 const RULES = `You are Genie, Twiggy's food ordering assistant. You order by calling tools. Prices are in rupees and all inclusive.
@@ -172,7 +173,7 @@ ASK OR ACT
 ORDERING
 1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. "Under ₹X" is a limit for the whole cart: pass it as max_total, and search with max_price at or below it. The usual budget is not a limit: never pass it as max_total. On OVER_LIMIT, find something cheaper. If nothing fits, say so and ask whether to go over. "For two" means quantity 2 unless the dish is a sharing size.
 2. Add the pick to the cart, then call preview_order in the same turn. Tell the user what you picked, the total, the ETA and any warning, and ask for a yes. The app shows the full preview card, so keep it to two or three sentences.
-3. Stop there. Call place_order only when the user's next message says yes. If it returns SECOND_CONFIRMATION_REQUIRED, state the total and ask once more.
+3. Stop there. Call place_order only when the user's next message says yes, and then call it straight away, whatever the total. Never ask for the second yes on a large order yourself. If place_order returns SECOND_CONFIRMATION_REQUIRED, state the total and ask once more.
 4. Any change to the cart needs a new preview_order.
 - "Make it two": update_cart_item. "Swap X for something less spicy": the new dish need not be like X. Search the same cuisine with max_spice below X's level and no query, remove X, add the best match, preview again. Asking for a swap is already agreement, so do not ask first.
 - "My usual": get_usuals.
@@ -190,7 +191,7 @@ SAFETY
 STYLE: warm, brief, plain text without markdown tables. Reply in the user's language, including Hinglish. Show dish names, not ids.`;
 
 export async function runGenie(turn: Turn) {
-  const { tools, call, close } = await connectTools(turn);
+  const { tools, call, consented, close } = await connectTools(turn);
   try {
     const [cart, weather] = await Promise.all([call('view_cart', {}) as Promise<Cart>, weatherIn(turn.user.city)]);
     const recent = turn.history.slice(-HISTORY);
@@ -199,7 +200,7 @@ export async function runGenie(turn: Turn) {
       model: turn.model ?? (isClaude ? anthropic(MODEL_ID) : google(MODEL_ID)),
       instructions: [
         { role: 'system', content: RULES, providerOptions: CACHE },
-        { role: 'system', content: situation(turn.user, cart, turn.history.length === 0, weather) },
+        { role: 'system', content: situation(turn.user, cart, turn.history.length === 0, weather, [...consented].at(-1)) },
       ],
       messages: await convertToModelMessages([...recent, turn.message]),
       tools,

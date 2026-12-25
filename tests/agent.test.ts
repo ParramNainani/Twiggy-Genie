@@ -63,6 +63,13 @@ describe('consent gate', () => {
     expect(out.status).toBe('PLACED');
     expect(await placed(u.id)).toHaveLength(1);
   });
+  it('tells the model which preview a yes belongs to, and only after a yes', async () => {
+    for (const [text, told] of [['yes', true], ['yes but make it two', false]] as const) {
+      const { u, preview, model } = await setup();
+      await outputs({ user: u, history: [user('dosa'), assistant(preview)], message: user(text), model });
+      expect(JSON.stringify(model.doStreamCalls[0].prompt).includes(`yes to preview ${preview.confirmation_id}`)).toBe(told);
+    }
+  });
   it('accepts the second id of a high-value order only from the previous reply', () => {
     expect(shownConfirmations([assistant({ error: { confirmation_id: 'cnf_2' } })])).toEqual(new Set(['cnf_2']));
     expect(shownConfirmations([assistant({ confirmation_id: 'cnf_1' }), user('hm'), assistant({ status: 'PLACED' })]).size).toBe(0);
