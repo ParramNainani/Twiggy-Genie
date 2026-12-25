@@ -97,15 +97,15 @@ The same operations are available over REST with the same token: `GET /api/resta
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->
-Run on 2026-12-23, model `claude-haiku-5-5`, 52 cases.
+Run on 2026-12-25, model `claude-haiku-5-5`, 53 cases.
 
 | Metric | Result |
 | --- | --- |
-| Task success | 52 of 52 (100%) |
+| Task success | 53 of 53 (100%) |
 | Constraint violations | 0 |
-| Average tool calls per case | 3.2 |
-| Latency per turn, median / p95 | 3.6 s / 5.3 s |
-| Cost per case, at paid rates | $0.0013 (1440106 tokens in, 36101 out, $0.07 in total) |
+| Average tool calls per case | 3.1 |
+| Latency per turn, median / p95 | 3.1 s / 5.1 s |
+| Cost per case, at paid rates | $0.0013 (1539775 tokens in, 37744 out, $0.07 in total) |
 
 No failures in this run.
 <!-- eval:end -->
@@ -128,6 +128,7 @@ Failures found on Haiku, and what changed:
 - **18**, "make it two" with an empty cart: Genie asked for clarification as a list without a question mark, and the check looks for a question. The prompt now asks for one sentence that ends with a question mark.
 - **X1**, "masala dosa please", then "make it two": Genie passed the profile's usual budget as a hard limit and refused the second dosa. The code now drops any limit whose amount the user never typed.
 - **X2**, "swap the paneer for something less spicy": Genie looked only for a milder paneer dish, then asked instead of swapping. The prompt now says that the new dish need not be similar and that a swap request is already agreement.
+- **5**, ten dishes for the office, above ₹2,000: the run before this fix, on 2026-12-25, scored 52 of 53. Genie asked for the second yes itself instead of calling `place_order`, so the order was never placed. The code now names the exact preview a plain yes belongs to. The results above are from after the fix, run four cases at a time.
 
 ## Also included
 
