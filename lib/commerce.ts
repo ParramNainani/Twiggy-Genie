@@ -56,17 +56,16 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const { query } = await db();
   const restaurants = await query<Restaurant>('select * from restaurants where city = $1', [user.city]);
   const byId = new Map(restaurants.map((r) => [r.id, { ...r, travel: travelMinutes(r, user) }]));
-  const dishes = await query<Dish>(
-    `select d.* from dishes d join restaurants r on r.id = d.restaurant_id
-     where r.city = $1 and d.price <= $2 and d.spice_level between $3 and $4
-       and r.rating >= $5 and ($6 = '' or r.cuisine ilike '%' || $6 || '%')`,
-    [user.city, input.max_price ?? 1e6, input.min_spice ?? 0, input.max_spice ?? 5, input.min_rating ?? 0, (input.cuisine ?? '').replace(/[%_\\]/g, '')],
-  );
-
-  const inTime = dishes.filter(
-    (d) => d.prep_minutes + byId.get(d.restaurant_id)!.travel <= (input.max_eta_minutes ?? 1e6),
-  );
-  const terms = words(input.query ?? '').map(stem).filter((w) => !STOP.has(w));
+  // A cuisine nobody serves here ("biryani place", "sweets") is treated as search words instead.
+  const asked = (input.cuisine ?? '').trim().toLowerCase();
+  const isCuisine = restaurants.some((r) => r.cuisine.toLowerCase().includes(asked));
+  const all = (await query<Dish>('select d.* from dishes d join restaurants r on r.id = d.restaurant_id where r.city = $1', [user.city]))
+    .filter((d) => !isCuisine || byId.get(d.restaurant_id)!.cuisine.toLowerCase().includes(asked));
+  const eta = (d: Dish) => d.prep_minutes + byId.get(d.restaurant_id)!.travel;
+  const fits = (d: Dish) =>
+    d.price <= (input.max_price ?? Infinity) && d.spice_level >= (input.min_spice ?? 0) && d.spice_level <= (input.max_spice ?? 5) &&
+    byId.get(d.restaurant_id)!.rating >= (input.min_rating ?? 0) && eta(d) <= (input.max_eta_minutes ?? Infinity);
+  const terms = words(`${input.query ?? ''} ${isCuisine ? '' : asked}`).map(stem).filter((w) => !STOP.has(w));
   // Best tier wins, so "chicken biryani" never settles for butter chicken from a place called Biryani Hub.
   //  3: every word is in the dish name    2: in the dish name plus cuisine, or all in the restaurant name
   //  below 1: the share of words found anywhere, offered only as "closest"
@@ -74,12 +73,12 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     if (!terms.length) return 3;
     const r = byId.get(d.restaurant_id)!;
     const [dish, cuisine, place] = [d.name, r.cuisine, r.name].map((x) => words(x).map(stem));
-    const all = (text: string[]) => terms.every((t) => text.includes(t));
-    if (all(dish)) return 3;
-    if (all([...dish, ...cuisine]) || all(place)) return 2;
+    const every = (text: string[]) => terms.every((t) => text.includes(t));
+    if (every(dish)) return 3;
+    if (every([...dish, ...cuisine]) || every(place)) return 2;
     return terms.filter((t) => [...dish, ...cuisine, ...place].includes(t)).length / (terms.length + 1);
   };
-  const scored = inTime.map((d) => ({ d, score: score(d) }));
+  const scored = all.filter(fits).map((d) => ({ d, score: score(d) }));
   const best = Math.max(0, ...scored.map((s) => s.score));
   const matched = best > 0 ? scored.filter((s) => s.score === best) : [];
   const exact = best >= 2;
@@ -114,7 +113,21 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   };
   restaurantsOut.sort((a, b) => rank(a) - rank(b) || a.eta_minutes - b.eta_minutes);
 
+  // An empty or loose result says why, so the assistant can offer a real alternative instead of guessing.
+  let note = '';
+  if (!groups.size || !exact) {
+    const real = all.filter((d) => score(d) >= 2);
+    const possible = real.filter((d) => byId.get(d.restaurant_id)!.is_open && !violations(d, limits).length);
+    if (!real.length) note = `Nothing in ${user.city} matches those words.`;
+    else if (!possible.length) note = `${user.city} has matches, but none this user can order right now: see hidden_for_safety and closed_matches.`;
+    else
+      note = `Matches exist but miss the filters. Without them the cheapest is ₹${Math.min(...possible.map((d) => d.price))}, ` +
+        `the fastest takes ${Math.min(...possible.map(eta))} minutes and spice runs from ${Math.min(...possible.map((d) => d.spice_level))} to ${Math.max(...possible.map((d) => d.spice_level))}. ` +
+        'Tell the user, and ask before going past a limit they set.';
+  }
+
   return {
+    note,
     limits_applied: { city: user.city, diet: limits.diet, avoid_allergens: limits.avoid, usual_budget: user.budget },
     exact_match: exact,
     total_restaurants: restaurantsOut.length,

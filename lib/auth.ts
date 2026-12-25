@@ -39,7 +39,8 @@ export const signupInput = profileInput.extend({
 });
 
 function cleanProfile(p: z.infer<typeof profileInput>) {
-  const diet = normalizeDiet(p.diet);
+  const vegan = /^vegan$/i.test(p.diet.trim()); // not a dataset diet: vegetarian without dairy
+  const diet = vegan ? 'veg' : normalizeDiet(p.diet);
   if (!diet) throw new TwiggyError('BAD_DIET', 'diet must be veg, jain, eggetarian or nonveg.');
   const city = resolveCity(p.city);
   const centre = CITIES[city];
@@ -47,7 +48,7 @@ function cleanProfile(p: z.infer<typeof profileInput>) {
   const pin = p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : centre;
   const at = distanceKm(pin, centre) <= 40 ? pin : centre;
   return [
-    p.name, city, p.address || `City centre, ${city}`, at.lat, at.lng, diet, normalizeAllergens(p.allergens), p.budget,
+    p.name, city, p.address || `City centre, ${city}`, at.lat, at.lng, diet, normalizeAllergens(vegan ? [...p.allergens, 'dairy'] : p.allergens), p.budget,
   ];
 }
 
@@ -120,6 +121,11 @@ export async function issueToken(userId: string, kind: keyof typeof LIFETIME_DAY
     [sha256(token), userId, kind, LIFETIME_DAYS[kind]],
   );
   return token;
+}
+
+/** Signs out every assistant this user connected. */
+export async function revokeAssistants(userId: string) {
+  await (await db()).query(`delete from tokens where user_id = $1 and kind = 'mcp'`, [userId]);
 }
 
 export async function revokeToken(token: string) {

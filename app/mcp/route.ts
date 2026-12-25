@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { bearer, userForToken } from '@/lib/auth';
-import { createTwiggyServer } from '@/lib/mcp';
+import { createTwiggyServer, tidyArgs } from '@/lib/mcp';
 
 export const maxDuration = 60;
 
@@ -20,7 +20,10 @@ export async function POST(req: Request) {
   // Stateless: all state is in Postgres, so any instance can serve any request.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await createTwiggyServer(user.id).connect(transport);
-  const res = await transport.handleRequest(req);
+  const json = await req.clone().json().catch(() => undefined); // the transport reports bad JSON itself
+  const tidy = (m: any) => (m?.method === 'tools/call' && m.params ? { ...m, params: { ...m.params, arguments: tidyArgs(m.params.arguments) } } : m);
+  const parsedBody = Array.isArray(json) ? json.map(tidy) : tidy(json);
+  const res = await transport.handleRequest(req, { parsedBody });
   for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
   return res;
 }

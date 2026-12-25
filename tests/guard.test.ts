@@ -38,6 +38,8 @@ describe('statedLimits', () => {
     ['order something spicy under 300, no peanuts, I am vegetarian', 'veg', ['peanut']],
     ['chinese food, I am allergic to soy', null, ['soy']],
     ['jain food, gluten free', null, ['gluten']],
+    ['I am lactose intolerant', null, ['dairy']], ["I'm allergic to seafood", null, ['fish', 'shellfish']],
+    ['no butter please', null, []], ['dosa without cheese', null, []], ['eggless cake', null, ['egg']], ['I have coeliac disease', null, ['gluten']],
     ['a vegetarian dinner without dairy under 350', null, ['dairy']],
     ['main veg hoon, nuts nahi', 'veg', ['peanut', 'tree_nut']],
     ["I'm allergic to eggs and prawns", null, ['egg', 'shellfish']],
