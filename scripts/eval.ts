@@ -1,7 +1,7 @@
 /**
  * Runs the sample intents end to end against a running Twiggy and grades the outcome.
  *
- *   npm run eval                          all 40 intents and 12 harder cases, on localhost:3000
+ *   npm run eval                          all 40 intents and 13 harder cases, on localhost:3000
  *   npm run eval -- --base https://...    against a deployment
  *   npm run eval -- --only 1,5,X2         a few cases
  *   npm run eval -- --jobs 3              three cases at a time
@@ -248,6 +248,15 @@ const EXTRA: Case[] = [
       for (const i of order?.items ?? []) if (!dishes.find((d) => d.id === i.dish_id)!.jain_friendly) s.violations.push(`${i.name} is not jain`);
       return fails;
     } },
+  {
+    id: 'X13', text: 'a dabeli under 50', profile: { diet: 'veg', allergens: [], city: 'Delhi' }, expect: { max_total: 50 },
+    play: async (s) => {
+      const { reply } = await s.say('a dabeli under 50');
+      const { total } = await s.cart();
+      if (total > 50) s.violations.push(`total ₹${total} is over ₹50`);
+      return /92/.test(reply) ? [] : ['did not say the cheapest one costs ₹92'];
+    },
+  },
 ];
 const contains = (x: { items: { dish_id: string }[] }, allergen: string) => x.items.some((i) => dishes.find((d) => d.id === i.dish_id)!.allergens.includes(allergen));
 

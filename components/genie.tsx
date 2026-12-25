@@ -3,9 +3,10 @@
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Weather } from '@/lib/weather';
 import { api, type Cart, type User } from './api';
 import { CartPanel } from './cart-panel';
-import { ConnectDialog, ProfileDialog } from './dialogs';
+import { ConnectDialog, OrdersDialog, ProfileDialog } from './dialogs';
 import { OrderCard, PreviewCard, Trace, type ToolPartData } from './tool-part';
 import { useVoice, type VoiceLang } from './use-voice';
 
@@ -20,7 +21,7 @@ const transport = new DefaultChatTransport({
 const textOf = (m?: UIMessage) => m?.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') ?? '';
 const toolsOf = (m?: UIMessage) => (m?.parts.filter((p) => p.type === 'dynamic-tool') ?? []) as unknown as ToolPartData[];
 
-function ideas(user: User, returning: boolean): string[] {
+function ideas(user: User, returning: boolean, weather: Weather | null): string[] {
   const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }));
   const forNow =
     hour >= 5 && hour < 11 ? ['A light South Indian breakfast', 'Kuch garam nashta, 30 minute mein']
@@ -28,6 +29,8 @@ function ideas(user: User, returning: boolean): string[] {
     : hour < 19 && hour >= 16 ? ['Chai-time street food under ₹200', 'Kuch chatpata snack chahiye']
     : hour >= 19 && hour < 23 ? ['A spicy dinner under ₹350', 'Raat ke khane ke liye kuch halka']
     : ['A late-night dessert', 'Bhook lagi hai, sabse jaldi kya aayega?'];
+  if (weather?.rain) forNow[1] = 'Baarish ho rahi hai, kuch garam aur spicy';
+  else if (weather && weather.temp >= 33) forNow[1] = 'Something light, it is hot outside';
   return [...forNow, user.diet === 'nonveg' ? 'Chicken biryani for two' : 'Veg biryani for two', ...(returning ? ['My usual'] : [])];
 }
 
@@ -39,7 +42,8 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
   const { messages, sendMessage, setMessages, status, error } = useChat({ transport });
   const [cart, setCart] = useState<Cart | null>(null);
   const [draft, setDraft] = useState('');
-  const [dialog, setDialog] = useState<'profile' | 'connect' | null>(null);
+  const [dialog, setDialog] = useState<'profile' | 'connect' | 'orders' | null>(null);
+  const [weather, setWeather] = useState<Weather | null>(null);
   const [returning, setReturning] = useState(false);
   const [aloud, setAloud] = useState(false);
   const [lang, setLang] = useState<VoiceLang>('en-IN');
@@ -51,6 +55,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
   const voice = useVoice(send);
 
   useEffect(() => { api('/api/orders').then((r) => setReturning(r.orders.length > 0), () => {}); }, []);
+  useEffect(() => { api('/api/weather').then((r) => setWeather(r.weather), () => {}); }, [user.city]);
   useEffect(() => { api('/api/chat').then((r) => setMessages(r.messages), () => {}); }, [setMessages]);
   // The cart follows each tool result, and is polled so that friends' additions show up.
   const last = messages.at(-1);
@@ -73,6 +78,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
       <header className="topbar">
         <h1 className="brand">Twiggy <span>Genie</span></h1>
         <nav>
+          <button onClick={() => setDialog('orders')}>Orders</button>
           <button onClick={() => setDialog('profile')}>Profile</button>
           <button onClick={() => setDialog('connect')}>Connect</button>
           <button onClick={() => api('/api/chat', 'DELETE').then(() => setMessages([]))} disabled={busy}>New chat</button>
@@ -85,7 +91,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
           {!messages.length && (
             <section className="empty">
               <h2>What are you in the mood for, {user.name.split(' ')[0] || 'friend'}?</h2>
-              <div className="ideas">{ideas(user, returning).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
+              <div className="ideas">{ideas(user, returning, weather).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
             </section>
           )}
           {messages.map((m) => (
@@ -130,6 +136,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
       <CartPanel cart={cart} onCart={setCart} onCheckout={() => send('Show me the preview for this cart')} busy={busy} />
 
       {dialog === 'profile' && <ProfileDialog user={user} onUser={onUser} onClose={() => setDialog(null)} />}
+      {dialog === 'orders' && <OrdersDialog onAgain={(t) => { if (!busy) send(t); }} onClose={() => setDialog(null)} />}
       {dialog === 'connect' && <ConnectDialog onClose={() => setDialog(null)} />}
     </div>
   );

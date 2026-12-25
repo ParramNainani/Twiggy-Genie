@@ -24,7 +24,7 @@ With no `DATABASE_URL`, an embedded Postgres in `.pglite/` is used. Tables and d
 Everything except the chat works without a model key.
 
 ```bash
-npm test                 # guard rules, confirmations, isolation, consent gate
+npm test                 # guard rules, confirmations, isolation, consent gate, and the traps in the brief
 npm run mcp:smoke        # a full order through /mcp with the official SDK client (the app must be running)
 npm run eval             # the intents, end to end (the app must be running with a model key)
 ```
@@ -38,7 +38,8 @@ curl -X POST https://YOUR-APP/api/eval/token \
 # {"token":"twg_..."}
 ```
 
-Each call creates a new user with that profile. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. The token works for 7 days on
+Each call creates a new user with that profile. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`
+(`vegan` becomes `veg` without dairy). The token works for 7 days on
 `/mcp` and on the REST API, as `Authorization: Bearer twg_...`. For your own account, use **Connect** in the web app.
 
 ## Connect a client
@@ -48,6 +49,12 @@ Each call creates a new user with that profile. `diet` is `veg`, `jain`, `eggeta
 ```bash
 npx @modelcontextprotocol/inspector --cli https://YOUR-APP/mcp --transport http \
   --header "Authorization: Bearer twg_..." --method tools/list
+```
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http twiggy https://YOUR-APP/mcp --header "Authorization: Bearer twg_..."
 ```
 
 **Cursor** (`~/.cursor/mcp.json`)
@@ -69,7 +76,7 @@ npx @modelcontextprotocol/inspector --cli https://YOUR-APP/mcp --transport http 
 
 | Tool | What it does |
 | --- | --- |
-| `search_restaurants` | Filter by words, cuisine, diet, price, rating, ETA and spice. Profile limits always apply |
+| `search_restaurants` | Filter by words, cuisine, diet, price, rating, ETA and spice. Profile limits always apply. An empty result says what is available |
 | `get_menu` | A full menu, marking the dishes this user cannot order and why |
 | `add_to_cart` | Add a dish, or refuse with a reason. `max_total` holds the whole order to a stated limit |
 | `update_cart_item` | Set an exact quantity, or 0 to remove |
@@ -86,7 +93,7 @@ The same operations are available over REST with the same token: `GET /api/resta
 
 ## Evals
 
-`npm run eval` runs all 40 sample intents and 12 harder cases (X1 to X12) through the chat endpoint, plays the user's side, and grades the
+`npm run eval` runs all 40 sample intents and 13 harder cases (X1 to X13) through the chat endpoint, plays the user's side, and grades the
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->
@@ -127,7 +134,9 @@ Failures found on Haiku, and what changed:
 - **Group orders**: "Order with friends" in the cart gives a link. Friends add dishes that fit the host's diet and allergies.
 - **Voice**: speech in and out using the browser's own engine, in English, Hinglish or Hindi. Input needs Chrome, Edge or Safari.
 - **Hinglish**: Genie replies in the language it is written to, and allergy limits typed in Hinglish are enforced in code too.
-- **Time of day**: the opening suggestions change through the day.
+- **Time of day and weather**: the opening suggestions follow both, and Genie uses them to break ties. Weather is from
+  [Open-Meteo](https://open-meteo.com) (CC BY 4.0, no key), and only the city centre is sent.
+- **Order history**: every order, including those placed from Claude or Cursor, with one tap to order again.
 
 ## Deploy (Vercel and Neon, both free)
 

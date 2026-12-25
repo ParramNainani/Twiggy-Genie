@@ -32,12 +32,20 @@ function describe({ toolName, input = {}, output, state }: ToolPartData): string
   }
 }
 
+/** Tool errors are written for the assistant. These are the ones a person would find odd. */
+const FOR_PEOPLE: Record<string, (e: any) => string> = {
+  OTHER_RESTAURANT: () => 'One order is one restaurant',
+  OVER_LIMIT: (e) => `${rupees(e.total)} is over your ${rupees(e.max_total)} limit`,
+  USER_HAS_NOT_CONFIRMED: () => 'Waiting for your yes',
+  SECOND_CONFIRMATION_REQUIRED: () => 'Large order, so it needs a second yes',
+};
+
 export function Trace({ part }: { part: ToolPartData }) {
   const pending = part.state !== 'output-available' && part.state !== 'output-error';
   const error = part.output?.error;
   return (
     <details className={`trace ${pending ? 'pending' : error ? 'blocked' : ''}`}>
-      <summary>{describe(part)}{error && error.code !== 'SECOND_CONFIRMATION_REQUIRED' ? `. ${error.message}` : ''}</summary>
+      <summary>{describe(part)}{error ? `. ${FOR_PEOPLE[error.code]?.(error) ?? error.message}` : ''}</summary>
       <pre>{JSON.stringify({ tool: part.toolName, input: part.input, output: part.output ?? part.errorText }, null, 2)}</pre>
     </details>
   );

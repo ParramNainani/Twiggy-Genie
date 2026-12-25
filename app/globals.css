@@ -108,6 +108,10 @@ dialog::backdrop { background: #0c1f16a6; }
 dialog header { display: flex; justify-content: space-between; align-items: center; }
 .copyable { display: grid; gap: .3rem; justify-items: start; min-width: 0; } .copyable pre { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.orders li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--line); }
+.orders li > div { display: grid; gap: .15rem; align-content: start; } .orders li > div:last-child { justify-items: end; gap: .4rem; }
+.orders button { min-height: 34px; padding: .25rem .7rem; font-size: .88rem; }
+
 .group { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.1rem; }
 .group h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); letter-spacing: -.02em; }
 .group li { display: flex; gap: .6rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid var(--line); }

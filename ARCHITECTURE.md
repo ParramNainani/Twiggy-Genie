@@ -27,6 +27,7 @@ Every path ends in `lib/commerce.ts`, and every dish decision in `lib/guard.ts`.
 | `lib/commerce.ts` | Search, ETA, cart, confirmations, orders, simulator |
 | `lib/mcp.ts` | The tools, with typed inputs and outputs |
 | `lib/agent.ts` | Genie: prompt, consent gate, MCP client |
+| `lib/weather.ts` | Weather for suggestions. Everything works without it |
 | `lib/auth.ts` | Accounts, tokens, profiles |
 | `lib/db.ts`, `lib/schema.ts` | Connection, tables, one-time seeding |
 
@@ -61,6 +62,7 @@ Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is
 | --- | --- |
 | Allergen or diet break | `violations` runs in search, menu, add, preview and place |
 | "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten. The preview applies them again, so an allergy mentioned after the dish was added still blocks it |
+| "Seafood", "lactose intolerance", "celiac" | Mapped to the dataset's allergens in `normalizeAllergen`. Unknown words are matched by dish name |
 | Mislabelled or unlabelled allergens | Dish names are checked too. The dataset never lists fish |
 | "Under ₹300" ignored | The amount is read from chat by code, stored on the cart, and any add or preview above it is refused. Only the user can raise or lift it. Genie cannot invent a limit either: the amount must be one the user typed |
 | Large order | A second confirmation above ₹2,000, and a warning above the user's budget |

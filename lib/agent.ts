@@ -9,7 +9,8 @@ import {
 import type { User } from './auth';
 import type { Cart } from './commerce';
 import { dropsLimit, statedLimits, statedMaxTotal, stricterDiet, type Diet } from './guard';
-import { createTwiggyServer } from './mcp';
+import { createTwiggyServer, tidyArgs } from './mcp';
+import { weatherIn, type Weather } from './weather';
 
 
 /** Claude or Gemini. GENIE_MODEL picks the model; without it, whichever key is set decides. */
@@ -141,7 +142,7 @@ async function connectTools({ user, history, message }: Turn) {
       dynamicTool({
         description: t.description,
         inputSchema: jsonSchema(t.inputSchema as any),
-        execute: (args) => call(t.name, (args ?? {}) as Record<string, any>),
+        execute: (args) => call(t.name, tidyArgs((args ?? {}) as Record<string, unknown>)),
       }),
     ]),
   );
@@ -151,11 +152,11 @@ async function connectTools({ user, history, message }: Turn) {
 // ---------------------------------------------------------------- prompt
 
 /** What changes from turn to turn. Kept after RULES so the rules and tools can be cached. */
-function situation(user: User, cart: Cart, firstMessage: boolean) {
+function situation(user: User, cart: Cart, firstMessage: boolean, weather: Weather | null) {
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
   const items = cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id}, ₹${i.unit_price}, spice ${i.spice_level})`).join('; ');
   return `USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${user.diet}. Allergies: ${user.allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
-NOW: ${now} in India.
+NOW: ${now} in India.${weather ? ` ${weather.temp}°C and ${weather.rain ? 'raining' : 'dry'} in ${user.city}.` : ''}
 CART: ${items ? `${items}. From ${cart.restaurant!.name}. Total ₹${cart.total}.` : 'empty'}
 CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}`;
 }
@@ -166,6 +167,7 @@ ASK OR ACT
 - Act when the message names a dish, cuisine, restaurant, course (such as dessert or lunch), or a real limit (price, spice, time). Fill the gaps yourself with the best rated match.
 - Ask exactly one short question, and call no tools, when it gives nothing to search on ("something nice") or refers to something that does not exist ("make it two" with an empty cart). Write it as one sentence that ends with a question mark and names two or three concrete choices, never as a list.
 - Never ask about diet, allergies or address. You already have them.
+- Time of day and weather only break ties for open requests. They never override what the user said.
 
 ORDERING
 1. Search. For "light" use max_spice 2 or the Healthy cuisine. For "spicy" use min_spice 3. "Under ₹X" is a limit for the whole cart: pass it as max_total, and search with max_price at or below it. The usual budget is not a limit: never pass it as max_total. On OVER_LIMIT, find something cheaper. If nothing fits, say so and ask whether to go over. "For two" means quantity 2 unless the dish is a sharing size.
@@ -177,6 +179,7 @@ ORDERING
 
 HONESTY
 - If exact_match is false or the dish is hidden for safety, say plainly that you could not offer it and why, then suggest the closest allowed option. Do not add a substitute for a dish the user named until they agree. For a cuisine or a general craving, you may pick an allowed dish directly.
+- When a search comes back empty, use its note: tell the user the closest real price, time or spice, and ask before going past their limit.
 - If a named restaurant is not in the results, say so. If it is in closed_matches, say it is closed.
 - Never claim something was added, placed or cancelled unless the tool result says so.
 
@@ -189,14 +192,14 @@ STYLE: warm, brief, plain text without markdown tables. Reply in the user's lang
 export async function runGenie(turn: Turn) {
   const { tools, call, close } = await connectTools(turn);
   try {
-    const cart = (await call('view_cart', {})) as Cart;
+    const [cart, weather] = await Promise.all([call('view_cart', {}) as Promise<Cart>, weatherIn(turn.user.city)]);
     const recent = turn.history.slice(-HISTORY);
     while (recent.length && recent[0].role !== 'user') recent.shift();
     return streamText({
       model: turn.model ?? (isClaude ? anthropic(MODEL_ID) : google(MODEL_ID)),
       instructions: [
         { role: 'system', content: RULES, providerOptions: CACHE },
-        { role: 'system', content: situation(turn.user, cart, turn.history.length === 0) },
+        { role: 'system', content: situation(turn.user, cart, turn.history.length === 0, weather) },
       ],
       messages: await convertToModelMessages([...recent, turn.message]),
       tools,
