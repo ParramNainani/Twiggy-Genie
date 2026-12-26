@@ -17,47 +17,45 @@ export interface GuardedDish {
 }
 
 const ALLERGENS: Record<string, string[]> = {
-  peanut: ['peanut', 'groundnut', 'moongfali', 'mungfali'],
-  tree_nut: ['tree nut', 'treenut', 'cashew', 'kaju', 'almond', 'badam', 'walnut', 'pistachio', 'pista'],
-  dairy: ['dairy', 'milk', 'lactose', 'doodh'],
-  gluten: ['gluten', 'wheat', 'maida'],
-  soy: ['soy', 'soya', 'soybean'],
-  egg: ['egg', 'anda'],
-  shellfish: ['shellfish', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga'],
-  fish: ['fish', 'machli'],
+  peanut: ['peanut', 'groundnut', 'moongfali', 'mungfali', 'मूंगफली', 'मूँगफली'],
+  tree_nut: ['tree nut', 'treenut', 'cashew', 'kaju', 'काजू', 'almond', 'badam', 'बादाम', 'walnut', 'akhrot', 'pistachio', 'pista'],
+  dairy: ['dairy', 'milk', 'lactose', 'doodh', 'दूध'],
+  gluten: ['gluten', 'wheat', 'maida', 'gehu', 'गेहूं'],
+  soy: ['soy', 'soya', 'soybean', 'सोया'],
+  egg: ['egg', 'anda', 'अंडा', 'अंडे'],
+  shellfish: ['shellfish', 'prawn', 'shrimp', 'crab', 'lobster', 'jhinga', 'झींगा'],
+  fish: ['fish', 'machli', 'machhli', 'मछली'],
 };
 export const KNOWN_ALLERGENS = Object.keys(ALLERGENS);
 
-const WORDS: [string, string][] = Object.entries(ALLERGENS).flatMap(([id, words]) =>
-  words.map((w): [string, string] => [w, id]),
-);
-
 // Foods and conditions that point to an allergen. Used only for allergies, since "no butter" can be plain taste.
 const POINTS_TO: Record<string, string[]> = {
-  nut: ['peanut', 'tree_nut'], seafood: ['shellfish', 'fish'],
   curd: ['dairy'], dahi: ['dairy'], ghee: ['dairy'], cheese: ['dairy'], paneer: ['dairy'], butter: ['dairy'], cream: ['dairy'], yogurt: ['dairy'],
   celiac: ['gluten'], coeliac: ['gluten'], atta: ['gluten'], tofu: ['soy'], mayonnaise: ['egg'],
 };
-const clean = (raw: string) => raw.toLowerCase().trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-const lookup = (word: string): string[] => {
-  const singular = word.replace(/s$/, '');
-  const hit = WORDS.find(([w]) => w === word || w === singular);
-  return hit ? [hit[1]] : [];
+const LIST = /[,/&+;]|(?<![\p{L}\p{M}])(?:and|or|aur|ya|और|या)(?![\p{L}\p{M}])/u;
+const NAMES: Record<string, string[]> = {
+  nut: ['peanut', 'tree_nut'], seafood: ['shellfish', 'fish'],
+  ...Object.fromEntries(Object.entries(ALLERGENS).flatMap(([id, names]) => names.map((n) => [n, [id]]))),
 };
+const clean = (raw: string) => raw.toLowerCase().trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+
+/** Matches any of the names as a whole word. Longest first, so "tree nut" is not read as "nut", which would add peanut. */
+const anyOf = (names: string[]) => `(?<![\\p{L}\\p{M}])(?:${names.sort((a, b) => b.length - a.length).join('|')})s?(?![\\p{L}\\p{M}])`;
+const STATED = anyOf(Object.keys(NAMES));
+const ALLERGIC = anyOf(Object.keys({ ...NAMES, ...POINTS_TO }));
+const idsIn = (text: string, names: string) =>
+  [...text.matchAll(new RegExp(names, 'gu'))].flatMap(([w]) => NAMES[w] ?? NAMES[w.slice(0, -1)] ?? POINTS_TO[w] ?? POINTS_TO[w.slice(0, -1)]);
 
 /**
  * "Peanuts" -> [peanut], "nuts" -> [peanut, tree_nut], "lactose intolerance" -> [dairy].
  * Anything unknown, such as "sesame", is kept and matched against dish names.
  */
 export function normalizeAllergen(raw: string): string[] {
-  const phrase = clean(raw);
-  if (!phrase) return [];
-  if (lookup(phrase).length) return lookup(phrase);
-  const parts = phrase.split(/[^\p{L}\p{N}]+/u);
-  const pairs = parts.slice(1).map((w, i) => `${parts[i]} ${w}`);
-  const whole = pairs.flatMap(lookup); // "tree nut allergy" must not also mean peanut
-  const found = whole.length ? whole : parts.flatMap((w) => [...lookup(w), ...(POINTS_TO[w] ?? POINTS_TO[w.replace(/s$/, '')] ?? [])]);
-  return found.length ? [...new Set(found)] : [phrase.replace(/s$/, '').slice(0, 40)];
+  return clean(raw).split(LIST).map((x) => x.trim()).filter(Boolean).flatMap((phrase) => {
+    const found = idsIn(phrase, ALLERGIC);
+    return found.length ? found : [phrase.replace(/s$/, '').slice(0, 40)];
+  });
 }
 export const normalizeAllergens = (list: string[]) => [...new Set(list.flatMap(normalizeAllergen))].sort();
 
@@ -109,34 +107,29 @@ export function violations(dish: GuardedDish, limits: Limits): string[] {
  * only makes the order stricter, so this errs on that side.
  */
 export function statedLimits(text: string): { diet: Diet | null; avoid: string[] } {
-  const t = text.toLowerCase().replace(/[’`]/g, "'");
+  const t = clean(text.replace(/[’`]/g, "'"));
   let diet: Diet | null = null;
-  const self = /(?:\bi am|\bi'm|\bim|\bwe are|\bwe're|\bmain|\bmai|\bhum)\s+(?:a |an |pure |strictly |strict )*(jain|vegetarian|veg|eggetarian)\b/g;
-  for (const m of t.matchAll(self)) diet = stricterDiet(diet ?? 'nonveg', normalizeDiet(m[1]));
-  if (/\bpure veg\b/.test(t)) diet = stricterDiet(diet ?? 'nonveg', 'veg');
+  const atLeast = (d: Diet | null) => (diet = stricterDiet(diet ?? 'nonveg', d));
+  for (const m of t.matchAll(/\b(?:i am|i'm|im|we are|we're|main|mai|hum)\s+(?:a |an |all |both |pure |strictly |strict |eating )*(jain|vegetarian|veg|eggetarian|shakahari)s?\b/g))
+    atLeast(m[1] === 'shakahari' ? 'veg' : normalizeDiet(m[1]));
+  if (/\bpure veg\b|शाकाहारी/.test(t)) atLeast('veg');
 
   const avoid: string[] = [];
-  if (/(?:\bi am|\bi'm|\bim|\bmain)\s+(?:a )?vegan\b/.test(t)) {
-    diet = stricterDiet(diet ?? 'nonveg', 'veg');
+  if (/\b(?:i am|i'm|im|main)\s+(?:a )?vegan\b/.test(t)) {
+    atLeast('veg');
     avoid.push('dairy');
   }
-  const known = (chunk: string, allergy = false) => {
-    for (const w of chunk.split(/,|\/|&|\band\b|\bor\b|\baur\b|\bya\b/)) {
-      const first = w.trim().replace(/^(?:any|no|to) /, '');
-      for (const n of [2, 1]) {
-        const phrase = clean(first.split(/\s+/).slice(0, n).join(' '));
-        const ids = allergy ? normalizeAllergen(phrase) : /^nuts?$/.test(phrase) ? POINTS_TO.nut : lookup(phrase);
-        if (ids.length && ids.every((id) => id in ALLERGENS)) {
-          avoid.push(...ids);
-          break;
-        }
-      }
+  /** Reads the items of "peanuts, soy and egg please" that start with an allergen. */
+  const list = (chunk: string, names: string) => {
+    for (const item of chunk.split(LIST)) {
+      const named = item.match(new RegExp(`^\\s*(?:(?:anything with|any|all|no|to|the|also)\\s+)*(${names})`, 'u'));
+      if (named) avoid.push(...idsIn(named[1], names));
     }
   };
-  for (const m of t.matchAll(/\b(?:no|without|avoid|except|bina|(?:can't|cannot|don't|do not) (?:eat|have))\s+([^.;!?\n]+)/g)) known(m[1]);
-  for (const m of t.matchAll(/(?<!not )\ballergic to\s+([^.;!?\n]+)/g)) known(m[1], true);
-  const word = [...WORDS.map(([w]) => w), ...Object.keys(POINTS_TO)].join('|');
-  for (const m of t.matchAll(new RegExp(`(?<!not )\\b(${word})s?[- ](?:free|allergy|intoleran(?:t|ce)|nahi|mat|se allergy)\\b`, 'g'))) known(m[1], true);
+  for (const m of t.matchAll(/\b(?:no|without|avoid|except|bina|(?:can'?t|cannot|don'?t|do not) (?:eat|have))\s+([^.;!?\n]+)/g)) list(m[1], STATED);
+  for (const m of t.matchAll(/(?<!not )\b(?:allergic|allergy|allergies|intolerant)(?: to|:| is| are)\s+([^.;!?\n]+)/g)) list(m[1], ALLERGIC);
+  const several = `${ALLERGIC}(?:\\s*(?:${LIST.source})\\s*${ALLERGIC})*`; // "peanut and dairy allergies"
+  for (const m of t.matchAll(new RegExp(`(?<!not )(${several})\\s(?:free|allerg|intoleran|(?:nahin?|mat)(?!\\p{L})|(?:se|से) (?:allerg|एलर्जी)|नहीं|मत)`, 'gu'))) avoid.push(...idsIn(m[1], ALLERGIC));
   if (/(?<!not )(?<!not a )\b(?:celiac|coeliac)\b/.test(t)) avoid.push('gluten');
   if (/\beggless\b/.test(t)) avoid.push('egg');
   return { diet, avoid: normalizeAllergens(avoid) };
@@ -147,13 +140,15 @@ export function statedLimits(text: string): { diet: Diet | null; avoid: string[]
  * Returns null when there is none, or when it is per dish or per person.
  */
 export function statedMaxTotal(text: string): number | null {
-  const t = text.toLowerCase().replace(/(\d),(?=\d)/g, '$1');
-  const amount = String.raw`(₹|rs\.?|inr|rupees)?\s*(\d+)(?![\d.])\s*(rs\b|rupees|rupaye|₹)?`;
-  const before = String.raw`(?:under|below|less than|within|up ?to|at most|max(?:imum)?(?: of)?|not more than|no more than|budget(?: is| of| hai)?)\s+`;
-  const after = String.raw`\s*(?:ke andar|se kam|tak|max\b|or less|budget)`;
+  const t = text.toLowerCase().replace(/(\d),(?=\d)/g, '$1')
+    .replace(/(?:(?:₹|rs\.?)\s*)?\d+\s*(?:to|-)\s*(?=(?:₹|rs\.?)?\s*\d)/g, ''); // "300 to 400" means 400
+  const amount = String.raw`(₹|rs\.?|inr|rupees)?\s*(\d+(?:\.\d+)?(?:k\b)?)(?!\d|\.\d)\s*(rs\b|rupees|rupaye|₹|रुपये)?`;
+  const before = String.raw`(?:(?:under|below|less than|within|up ?to|at most|max(?:imum)?(?: of)?|not more than|no more than|budget(?: is| of| hai)?)\s+|<=?\s*)`;
+  const after = String.raw`\s*(?:ke andar|se kam|tak|max\b|or less|budget|के अंदर|से कम|तक)`;
   let limit: number | null = null;
-  for (const m of t.matchAll(new RegExp(`${before}${amount}|${amount}${after}`, 'g'))) {
-    const n = Number(m[2] ?? m[5]);
+  for (const m of t.matchAll(new RegExp(`${before}${amount}|${amount}${after}`, 'gu'))) {
+    const typed = m[2] ?? m[5];
+    const n = Math.floor(parseFloat(typed) * (typed.endsWith('k') ? 1000 : 1));
     const isMoney = !!(m[1] || m[3] || m[4] || m[6]);
     const rest = t.slice(m.index + m[0].length);
     if (/^\s*(?:each|apiece|per\b|a (?:plate|head|person)|har ek)/.test(rest)) continue;
