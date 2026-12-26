@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import dishes from '../data/dishes.json';
 import { getUser, type User } from './auth';
 import { db, type Query } from './db';
 import { TwiggyError } from './errors';
@@ -40,6 +41,7 @@ const STOP = new Set(
   'a an the some something anything for with and or food dish meal please order get want from of in my me light spicy mild cheap good nice lunch dinner breakfast snack jain vegetarian'.split(' '),
 );
 const stem = (w: string) => (w.length > 3 ? w.replace(/s$/, '') : w);
+const DISH_WORDS = new Set(dishes.flatMap((d) => words(d.name).map(stem)));
 
 function dishView(d: Dish, travel: number, limits: Limits) {
   const why = violations(d, limits);
@@ -66,13 +68,15 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     d.price <= (input.max_price ?? Infinity) && d.spice_level >= (input.min_spice ?? 0) && d.spice_level <= (input.max_spice ?? 5) &&
     byId.get(d.restaurant_id)!.rating >= (input.min_rating ?? 0) && eta(d) <= (input.max_eta_minutes ?? Infinity);
   const terms = words(`${input.query ?? ''} ${isCuisine ? '' : asked}`).map(stem).filter((w) => !STOP.has(w));
+  // "dosa" asks for a dish, so a place called Dosa Cafe that sells none is not a match. "dosa cafe" names the place.
+  const namesPlace = terms.some((t) => !DISH_WORDS.has(t));
   // Best tier wins, so "chicken biryani" never settles for butter chicken from a place called Biryani Hub.
   //  3: every word is in the dish name    2: in the dish name plus cuisine, or all in the restaurant name
   //  below 1: the share of words found anywhere, offered only as "closest"
   const score = (d: Dish) => {
     if (!terms.length) return 3;
     const r = byId.get(d.restaurant_id)!;
-    const [dish, cuisine, place] = [d.name, r.cuisine, r.name].map((x) => words(x).map(stem));
+    const [dish, cuisine, place] = [d.name, r.cuisine, namesPlace ? r.name : ''].map((x) => words(x).map(stem));
     const every = (text: string[]) => terms.every((t) => text.includes(t));
     if (every(dish)) return 3;
     if (every([...dish, ...cuisine]) || every(place)) return 2;

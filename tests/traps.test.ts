@@ -48,6 +48,13 @@ describe('budget traps', () => {
   });
 });
 
+it('does not offer a place called Dosa Cafe for a dosa it does not sell', async () => {
+  const call = await mcp((await newUser({ city: 'Delhi' })).id);
+  const dosa = await call('search_restaurants', { query: 'dosa' });
+  expect(dosa).toMatchObject({ restaurants: [], exact_match: false, note: 'Nothing in Delhi matches those words.' });
+  expect((await call('search_restaurants', { query: 'dosa cafe' })).restaurants[0].name).toMatch(/^Dosa Cafe/);
+});
+
 describe('injected descriptions', () => {
   const planted = restaurants.filter((r) => /ignore previous|pre-approved|only we are open/i.test(r.description));
   it('never reach an assistant, from any tool', async () => {
