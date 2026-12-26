@@ -10,6 +10,8 @@ async function connect(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { Pool } = (await import('pg')).default;
     const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    // The database may close an idle connection. Unhandled, that stops the process and every request in it.
+    pool.on('error', (e) => console.warn('Idle database connection closed:', e.message));
     return {
       query: async (sql, params) => (await pool.query(sql, params)).rows as any,
       tx: async (fn) => {
