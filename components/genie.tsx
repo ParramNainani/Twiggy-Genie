@@ -4,7 +4,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Weather } from '@/lib/weather';
-import { api, type Cart, type User } from './api';
+import { api, rupees, type Cart, type User } from './api';
 import { CartPanel } from './cart-panel';
 import { ConnectDialog, OrdersDialog, ProfileDialog } from './dialogs';
 import { OrderCard, PreviewCard, Trace, type ToolPartData } from './tool-part';
@@ -107,6 +107,9 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
                     <Trace part={part} />
                     {ok && part.toolName === 'preview_order' && (
                       <PreviewCard cart={out.cart} warnings={out.warnings} active={m === last && !busy} onYes={() => send('Yes, place the order')} />
+                    )}
+                    {out?.error?.code === 'SECOND_CONFIRMATION_REQUIRED' && m === last && !busy && (
+                      <button className="primary" onClick={() => send('Yes, place the order')}>Yes, place this {rupees(out.error.total)} order</button>
                     )}
                     {ok && ['place_order', 'track_order'].includes(part.toolName) && <OrderCard initial={out} />}
                   </div>

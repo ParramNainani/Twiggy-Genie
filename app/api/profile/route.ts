@@ -5,5 +5,7 @@ export const GET = (req: Request) => route(async () => ({ user: await requireUse
 export const PUT = (req: Request) =>
   route(async () => {
     const user = await requireUser(req);
-    return { user: await updateProfile(user.id, await body(req, profileInput)) };
+    // Required here: a client that leaves allergens out must not clear the saved ones.
+    const input = profileInput.extend({ allergens: profileInput.shape.allergens.unwrap() });
+    return { user: await updateProfile(user.id, await body(req, input)) };
   });

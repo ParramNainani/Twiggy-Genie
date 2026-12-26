@@ -34,7 +34,8 @@ export function AuthScreen({ onUser }: { onUser: (u: User) => void }) {
       </section>
       <form onSubmit={submit} className="card">
         <h2>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
-        {mode === 'signup' && <ProfileFields />}
+        {/* Kept on the page while logging in, so an allergy already ticked is not lost by switching back. */}
+        <fieldset disabled={mode === 'login'} style={{ display: mode === 'login' ? 'none' : 'contents' }}><ProfileFields /></fieldset>
         <label>Email<input name="email" type="email" required autoComplete="email" /></label>
         <label>Password
           <input name="password" type="password" required minLength={mode === 'signup' ? 8 : 1} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />

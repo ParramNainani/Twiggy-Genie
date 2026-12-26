@@ -15,6 +15,7 @@ export const GET = (req: Request, { params }: Ctx) =>
       async start(controller) {
         let last = '';
         const stopAt = Date.now() + 280_000;
+        // If the browser goes away or the database fails, the stream ends. An open page then reconnects by itself.
         try {
           while (!req.signal.aborted && Date.now() < stopAt) {
             const order = await getOrder(user.id, id);
@@ -25,9 +26,8 @@ export const GET = (req: Request, { params }: Ctx) =>
             if (last === 'DELIVERED' || last === 'CANCELLED') break;
             await new Promise((r) => setTimeout(r, 3000));
           }
+        } finally {
           controller.close();
-        } catch {
-          // the browser went away
         }
       },
     });
