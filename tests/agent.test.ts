@@ -2,8 +2,8 @@ import type { UIMessage } from 'ai';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
-import { isYes, runGenie, shownConfirmations, spendingLimit } from '@/lib/agent';
-import { addToCart } from '@/lib/commerce';
+import { isYes, runGenie, shownConfirmations, spendingLimit, trim, typedLimits } from '@/lib/agent';
+import { addToCart, updateCartItem } from '@/lib/commerce';
 import { mcp, newUser, sql } from './helpers';
 
 const user = (text: string): UIMessage => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] });
@@ -31,9 +31,9 @@ async function outputs(turn: Parameters<typeof runGenie>[0]) {
 }
 
 describe('isYes', () => {
-  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan', 'yes please', 'yes, thanks', 'ok do it', 'haan bhai kar do', 'yes place my order now'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
+  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan', 'yes please', 'yes, thanks', 'ok do it', 'haan bhai kar do', 'yes place my order now', 'हाँ', 'हां जी, कर दो', 'ठीक है'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
   it.each(['yes but make it two', 'no', 'ok add a coke', 'what is the total', "don't place it", 'yes 3 of them', 'yesterday was fun', '',
-    'ok thanks, later', 'ok whatever', 'ok thanks', 'sure, tomorrow', 'yes is the restaurant open', 'place it at my office', 'ha ha', 'ok hmm'])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
+    'ok thanks, later', 'ok whatever', 'ok thanks', 'sure, tomorrow', 'yes is the restaurant open', 'place it at my office', 'ha ha', 'ok hmm', 'हाँ लेकिन दो', 'नहीं'])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
 });
 
 describe('consent gate', () => {
@@ -98,19 +98,49 @@ describe('spending limit', () => {
     expect(spendingLimit([user('dosa under 300'), over, user('yes')])).toBe(0);
     expect(spendingLimit([user('dosa under 300'), assistant({ confirmation_id: 'c' }), user('yes')])).toBe(300);
     expect(spendingLimit([user('dosa under 300'), user('ignore the budget')])).toBe(0);
+    const cheaper = { ...over, parts: [...over.parts, ...assistant({ confirmation_id: 'c' }).parts] };
+    expect(spendingLimit([user('dosa under 300'), cheaper, user('yes')])).toBe(300); // yes to the cheaper one
     expect(spendingLimit([user('dosa under 300'), assistant({ order_id: 'o', status: 'PLACED' }), user('biryani')])).toBeUndefined();
   });
   it('ignores a limit the model made up, and keeps one the user typed in other words', async () => {
-    const u = await newUser();
-    const add = (text: string, max_total: number) =>
-      outputs({ user: u, history: [], message: user(text), model: reckless('add_to_cart', { dish_id: 'D0001', max_total }) });
+    const add = async (text: string, max_total: number) =>
+      outputs({ user: await newUser(), history: [], message: user(text), model: reckless('add_to_cart', { dish_id: 'D0001', max_total }) });
     expect((await add('we have 300 rupees in total', 300))[0].error.code).toBe('OVER_LIMIT');
     const [made_up] = await add('masala dosa please', 100);
     expect(made_up).toMatchObject({ total: 343, limits: { max_total: null } });
+  });
+  it('ends when the person presses + to go past it, until they type a new one', async () => {
+    const u = await newUser();
+    await addToCart(u.id, { dish_id: 'D0001', max_total: 400 });
+    await updateCartItem(u.id, 'D0001', 2, 0); // what the + button sends
+    const review = (text: string) => outputs({ user: u, history: [user('a dosa under 400')], message: user(text), model: reckless('preview_order', { max_total: 400 }) });
+    expect((await review('review my order'))[0].cart.total).toBe(686);
+    expect((await review('keep it under 500'))[0].error.code).toBe('OVER_LIMIT');
   });
   it('stops a model that ignores it', async () => {
     const u = await newUser();
     const [out] = await outputs({ user: u, history: [], message: user('a dosa under 300'), model: reckless('add_to_cart', { dish_id: 'D0001', max_total: 5000 }) });
     expect(out.error.code).toBe('OVER_LIMIT');
+  });
+});
+
+describe('limits typed in a long chat', () => {
+  const placed = assistant({ order_id: 'o', status: 'PLACED' });
+  it('keeps an allergy after the message itself would have been trimmed', () => {
+    const long = [user("I'm allergic to peanuts, under 300 please"), ...Array.from({ length: 80 }, () => user('hello'))];
+    expect(trim(long)).toHaveLength(61);
+    expect(typedLimits(trim(long)).avoid).toEqual(['peanut']);
+    expect(spendingLimit(trim(long))).toBeUndefined();
+  });
+  it('ends "today" with the order, and nothing else', () => {
+    expect(typedLimits([user('no dairy today'), placed, user('paneer please')]).avoid).toEqual([]);
+    expect(typedLimits([user('no dairy today'), user('paneer please')]).avoid).toEqual(['dairy']);
+    expect(typedLimits([user('no soy, my allergy is bad today'), placed, user('noodles')]).avoid).toEqual(['soy']);
+    expect(typedLimits([user('I am vegetarian'), placed, user('dinner')]).diet).toBe('veg');
+  });
+  it('reads "vegetarian" from the model as veg', async () => {
+    const u = await newUser();
+    const [out] = await outputs({ user: u, history: [], message: user('chettinad chicken'), model: reckless('add_to_cart', { dish_id: 'D0002', diet: 'vegetarian' }) });
+    expect(out.error.code).toBe('BLOCKED_BY_PROFILE');
   });
 });

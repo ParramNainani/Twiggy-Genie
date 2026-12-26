@@ -1,6 +1,6 @@
-import { createUIMessageStreamResponse, toUIMessageStream, type UIMessage } from 'ai';
+import { consumeStream, createUIMessageStreamResponse, toUIMessageStream, type UIMessage } from 'ai';
 import { z } from 'zod';
-import { hasModelKey, runGenie, MODEL_ID } from '@/lib/agent';
+import { hasModelKey, runGenie, trim, MODEL_ID } from '@/lib/agent';
 import { db } from '@/lib/db';
 import { TwiggyError } from '@/lib/errors';
 import { body, requireUser, route } from '@/lib/http';
@@ -12,12 +12,13 @@ async function load(userId: string): Promise<UIMessage[]> {
   const [row] = await (await db()).query('select messages from chats where user_id = $1', [userId]);
   return row?.messages ?? [];
 }
-async function save(userId: string, messages: UIMessage[]) {
-  await (await db()).query(
-    `insert into chats (user_id, messages) values ($1, $2::jsonb)
-     on conflict (user_id) do update set messages = excluded.messages, updated_at = now()`,
-    [userId, JSON.stringify(messages.slice(-60))],
-  );
+/** Adds one turn to what is stored now, not to what this request loaded, so two messages at once keep each other. */
+async function append(userId: string, turn: UIMessage[]) {
+  await (await db()).tx(async (q) => {
+    await q('insert into chats (user_id) values ($1) on conflict do nothing', [userId]);
+    const [{ messages }] = await q('select messages from chats where user_id = $1 for update', [userId]);
+    await q('update chats set messages = $2::jsonb, updated_at = now() where user_id = $1', [userId, JSON.stringify(trim([...messages, ...turn]))]);
+  });
 }
 
 /** Anyone can sign up, so the model key needs a ceiling. MCP and the REST API are not affected. */
@@ -32,7 +33,7 @@ async function countTurn() {
 export const GET = (req: Request) => route(async () => ({ messages: await load((await requireUser(req)).id) }));
 export const DELETE = (req: Request) =>
   route(async () => {
-    await save((await requireUser(req)).id, []);
+    await (await db()).query('delete from chats where user_id = $1', [(await requireUser(req)).id]);
     return { ok: true };
   });
 
@@ -46,8 +47,8 @@ export const POST = (req: Request) =>
     const history = await load(user.id);
     const message: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
     const result = await runGenie({ user, history, message });
-    void result.consumeStream(); // finish and save the turn even if the browser disconnects
     return createUIMessageStreamResponse({
+      consumeSseStream: consumeStream, // finish and save the turn even if the browser disconnects
       stream: toUIMessageStream({
         stream: result.stream,
         originalMessages: [...history, message],
@@ -57,7 +58,7 @@ export const POST = (req: Request) =>
           part.type === 'finish' ? { model: MODEL_ID, usage: part.totalUsage } : undefined,
         onError: (e) =>
           /quota|rate|429/i.test(String(e)) ? 'Genie is getting too many requests. Try again in a minute.' : 'Genie could not answer. Try again.',
-        onEnd: ({ messages }) => save(user.id, messages),
+        onEnd: ({ messages }) => append(user.id, messages.slice(history.length)),
       }),
     });
   });

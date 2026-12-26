@@ -8,10 +8,9 @@ import {
 } from 'ai';
 import type { User } from './auth';
 import type { Cart } from './commerce';
-import { dropsLimit, statedLimits, statedMaxTotal, stricterDiet, type Diet } from './guard';
+import { dropsLimit, normalizeAllergens, normalizeDiet, statedLimits, statedMaxTotal, stricterDiet, type Diet } from './guard';
 import { createTwiggyServer, tidyArgs } from './mcp';
 import { weatherIn, type Weather } from './weather';
-
 
 /** Claude or Gemini. GENIE_MODEL picks the model; without it, whichever key is set decides. */
 export const MODEL_ID =
@@ -26,7 +25,8 @@ const CLAUDE_OPTIONS = {
   // If a safety check declines a request, the API retries it on another model. Haiku does not offer this.
   ...(MODEL_ID.includes('haiku') ? {} : { fallbacks: 'default' as const }),
 };
-const HISTORY = 24;
+const HISTORY = 24; // messages the model sees
+const KEEP = 60; // messages stored
 const MAX_STEPS = 10;
 
 // ---------------------------------------------------------------- consent
@@ -36,13 +36,14 @@ const MAX_STEPS = 10;
  * belongs in a yes. Anything else ("yes but make it two", "ok thanks, later") is not consent. Wrongly
  * refusing costs one more question; wrongly accepting costs an order.
  */
-const OPENS_WITH_YES = /^(yes|yeah|yep|yup|ya|sure|ok|okay|confirm|confirmed|haan|han|haa|ha|ji|theek hai|thik hai|go ahead|place|order it|do it|kar do|kardo|please (do|place|confirm|order)|sounds good|looks good|perfect)\b/;
+const OPENS_WITH_YES = /^(yes|yeah|yep|yup|ya|sure|ok|okay|confirm|confirmed|haan|han|haa|ha|ji|bilkul|theek hai|thik hai|go ahead|place|order it|do it|kar do|kardo|please (do|place|confirm|order)|sounds good|looks good|perfect|हाँ|हां|जी|ओके|ठीक है|कर दो|बिल्कुल)(?= |$)/;
 const YES_WORDS = new Set(
   ('yes yeah yep yup ya sure ok okay confirm confirmed haan han haa ha ji theek thik hai go ahead place order it do the this that my ' +
-    'kar karo kardo please pls sounds looks good great perfect now bhai yaar genie and for me').split(' '),
+    'kar karo kardo please pls sounds looks good great perfect now bhai yaar genie and for me bilkul ' +
+    'हाँ हां जी ओके ठीक है कर करो दो दीजिए बिल्कुल ऑर्डर भाई').split(' '),
 );
 export function isYes(text: string): boolean {
-  const t = text.toLowerCase().replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const t = text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (/^(ha|haa) (ha|haa)\b/.test(t)) return false; // laughing
   // "yes, thanks" is a yes. "ok thanks" often means goodbye, so it is not.
   const words = t.replace(/^(yes|yeah|yep|yup|haan|confirm)\b(.*?) (thanks|thank you)$/, '$1$2').split(' ');
@@ -51,14 +52,23 @@ export function isYes(text: string): boolean {
 
 type ToolPart = { type: string; output?: any };
 const textOf = (m: UIMessage) => m.parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+const outputsOf = (m?: UIMessage) => ((m?.parts ?? []) as ToolPart[]).map((p) => p.output);
+
+/** What to store of a long chat: the latest messages, and every earlier one that states a diet or an allergy. */
+export const trim = (messages: UIMessage[]) =>
+  messages.filter((m, i) => {
+    if (i >= messages.length - KEEP) return true;
+    const { diet, avoid } = m.role === 'user' ? statedLimits(textOf(m)) : { diet: null, avoid: [] };
+    return !!diet || avoid.length > 0;
+  });
+
+const placedAnOrder = (m?: UIMessage) => outputsOf(m).some((o) => o?.order_id && o.status === 'PLACED');
 
 /** Confirmation ids the user had in front of them when they wrote their latest message. */
 export function shownConfirmations(history: UIMessage[]): Set<string> {
   const last = history.at(-1);
   if (last?.role !== 'assistant') return new Set();
-  const ids = (last.parts as ToolPart[])
-    .filter((p) => p.type === 'dynamic-tool')
-    .map((p) => p.output?.confirmation_id ?? p.output?.error?.confirmation_id);
+  const ids = outputsOf(last).map((o) => o?.confirmation_id ?? o?.error?.confirmation_id);
   return new Set(ids.filter(Boolean));
 }
 
@@ -69,12 +79,13 @@ export function shownConfirmations(history: UIMessage[]): Set<string> {
  */
 export function spendingLimit(messages: UIMessage[]): number | undefined {
   let limit: number | undefined;
-  messages.forEach((m, i) => {
-    const outputs = (i ? (messages[i - 1].parts as ToolPart[]) : []).map((p) => p.output);
+  messages.slice(-KEEP).forEach((m, i, recent) => {
+    if (placedAnOrder(m)) limit = undefined;
     if (m.role !== 'user') return;
-    if (outputs.some((o) => o?.order_id && o.status === 'PLACED')) limit = undefined;
     const said = statedMaxTotal(textOf(m));
-    const agreedToGoOver = isYes(textOf(m)) && outputs.some((o) => o?.error?.code === 'OVER_LIMIT');
+    // With a preview in the same reply, the yes is to that cheaper cart, not to going over.
+    const shown = outputsOf(recent[i - 1]);
+    const agreedToGoOver = isYes(textOf(m)) && shown.some((o) => o?.error?.code === 'OVER_LIMIT') && !shown.some((o) => o?.confirmation_id);
     if (said !== null) limit = said;
     else if (limit && (agreedToGoOver || dropsLimit(textOf(m)))) limit = 0;
   });
@@ -84,6 +95,15 @@ export function spendingLimit(messages: UIMessage[]): number | undefined {
 /** Is this an amount the user typed? A limit that nobody asked for must not block an order. */
 export const typedAmount = (messages: UIMessage[], amount: number) =>
   messages.some((m) => m.role === 'user' && new RegExp(`(?<!\\d)${amount}(?!\\d)`).test(textOf(m).replace(/(\d),(?=\d)/g, '$1')));
+
+/** Diet and allergies the user typed. They hold for the whole chat, except "no dairy today", which ends with that order. */
+export function typedLimits(messages: UIMessage[]) {
+  const lastOrder = messages.findLastIndex(placedAnOrder);
+  const inForce = messages
+    .filter((m, i) => m.role === 'user' && (i > lastOrder || !/\b(?:today|tonight|this time|aaj)\b/i.test(textOf(m)) || /allerg|intoleran/i.test(textOf(m))))
+    .map((m) => statedLimits(textOf(m)));
+  return { diet: inForce.reduce<Diet>((d, s) => stricterDiet(d, s.diet), 'nonveg'), avoid: inForce.flatMap((s) => s.avoid) };
+}
 
 // ---------------------------------------------------------------- tools
 
@@ -109,17 +129,19 @@ async function connectTools({ user, history, message }: Turn) {
   const client = new Client({ name: 'genie', version: '1.0.0' });
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
 
-  const said = [...history.filter((m) => m.role === 'user'), message].map((m) => statedLimits(textOf(m)));
-  const diet = said.reduce<Diet>((d, s) => stricterDiet(d, s.diet), 'nonveg');
-  const avoid = said.flatMap((s) => s.avoid);
-  const maxTotal = spendingLimit([...history, message]);
+  const { diet, avoid } = typedLimits([...history, message]);
+  let maxTotal = spendingLimit([...history, message]);
   const consented = isYes(textOf(message)) ? shownConfirmations(history) : new Set<string>();
 
   const call = async (name: string, args: Record<string, any>) => {
     if (name === 'place_order' && !consented.has(args.confirmation_id))
       return { error: { code: 'USER_HAS_NOT_CONFIRMED', message: 'Not placed. The user has not said yes to this preview yet. Show it and wait for their reply.' } };
     if (DIET_TOOLS.has(name))
-      args = { ...args, diet: stricterDiet(diet, args.diet), exclude_allergens: [...avoid, ...(args.exclude_allergens ?? [])] };
+      args = {
+        ...args,
+        diet: stricterDiet(diet, normalizeDiet(String(args.diet))),
+        exclude_allergens: normalizeAllergens([...avoid, ...(args.exclude_allergens ?? [])]),
+      };
     if (SPENDING_TOOLS.has(name)) {
       // The model may catch a wording the code misses ("we have 600 rupees in total"), but it may not make a limit up.
       if (maxTotal !== undefined) args = { ...args, max_total: maxTotal };
@@ -135,6 +157,10 @@ async function connectTools({ user, history, message }: Turn) {
     }
   };
 
+  const cart = (await call('view_cart', {})) as Cart;
+  // They pressed + in the cart to go past the limit they typed earlier. That is their choice, so it stops applying here too.
+  if (maxTotal && cart.limits.max_total === 0 && cart.total > maxTotal && statedMaxTotal(textOf(message)) === null) maxTotal = 0;
+
   const { tools: listed } = await client.listTools();
   const tools: ToolSet = Object.fromEntries(
     listed.map((t) => [
@@ -146,7 +172,7 @@ async function connectTools({ user, history, message }: Turn) {
       }),
     ]),
   );
-  return { tools, call, consented, close: () => client.close() };
+  return { tools, cart, consented, close: () => client.close() };
 }
 
 // ---------------------------------------------------------------- prompt
@@ -155,7 +181,7 @@ async function connectTools({ user, history, message }: Turn) {
 function situation(user: User, cart: Cart, firstMessage: boolean, weather: Weather | null, agreedTo?: string) {
   const now = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
   const items = cart.items.map((i) => `${i.quantity} x ${i.name} (${i.dish_id}, ₹${i.unit_price}, spice ${i.spice_level})`).join('; ');
-  return `USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${user.diet}. Allergies: ${user.allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
+  return `USER: ${user.name || 'Guest'}, in ${user.city}. Diet: ${cart.limits.diet}. Allergies and foods to avoid: ${cart.limits.avoid_allergens.join(', ') || 'none'}. Usual budget: ₹${user.budget}.
 NOW: ${now} in India.${weather ? ` ${weather.temp}°C and ${weather.rain ? 'raining' : 'dry'} in ${user.city}.` : ''}
 CART: ${items ? `${items}. From ${cart.restaurant!.name}. Total ₹${cart.total}.` : 'empty'}
 CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}${agreedTo ? `
@@ -191,9 +217,8 @@ SAFETY
 STYLE: warm, brief, plain text without markdown tables. Reply in the user's language, including Hinglish. Show dish names, not ids.`;
 
 export async function runGenie(turn: Turn) {
-  const { tools, call, consented, close } = await connectTools(turn);
+  const [{ tools, cart, consented, close }, weather] = await Promise.all([connectTools(turn), weatherIn(turn.user.city)]);
   try {
-    const [cart, weather] = await Promise.all([call('view_cart', {}) as Promise<Cart>, weatherIn(turn.user.city)]);
     const recent = turn.history.slice(-HISTORY);
     while (recent.length && recent[0].role !== 'user') recent.shift();
     return streamText({
@@ -202,7 +227,7 @@ export async function runGenie(turn: Turn) {
         { role: 'system', content: RULES, providerOptions: CACHE },
         { role: 'system', content: situation(turn.user, cart, turn.history.length === 0, weather, [...consented].at(-1)) },
       ],
-      messages: await convertToModelMessages([...recent, turn.message]),
+      messages: await convertToModelMessages([...recent, turn.message], { ignoreIncompleteToolCalls: true }),
       tools,
       ...(isClaude ? { providerOptions: { anthropic: CLAUDE_OPTIONS } } : { temperature: 0.2 }),
       stopWhen: isStepCount(MAX_STEPS),
