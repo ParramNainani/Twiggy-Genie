@@ -9,7 +9,9 @@ export interface Db {
 async function connect(): Promise<Db> {
   if (process.env.DATABASE_URL) {
     const { Pool } = (await import('pg')).default;
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+    // Always check the server's certificate. pg already treats "require" that way, but warns that a later version will not.
+    const connectionString = process.env.DATABASE_URL.replace(/\bsslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full');
+    const pool = new Pool({ connectionString, max: 5 });
     // The database may close an idle connection. Unhandled, that stops the process and every request in it.
     pool.on('error', (e) => console.warn('Idle database connection closed:', e.message));
     return {
