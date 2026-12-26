@@ -95,6 +95,34 @@ describe('cart', () => {
     expect((await call('preview_order', { max_total: 200 })).error.code).toBe('OVER_LIMIT'); // lowered later
     expect((await call('update_cart_item', { dish_id: 'D0001', quantity: 2, max_total: 0 })).total).toBe(686); // lifted
   });
+  it('remembers limits that came with a refused add, and after the last dish is removed', async () => {
+    const call = await mcp((await newUser()).id);
+    expect((await call('add_to_cart', { dish_id: 'D0003', exclude_allergens: ['wheat'], max_total: 400 })).error.code).toBe('BLOCKED_BY_PROFILE');
+    expect((await call('add_to_cart', { dish_id: 'D0003' })).error.code).toBe('BLOCKED_BY_PROFILE');
+    await call('add_to_cart', { dish_id: 'D0001' });
+    await call('update_cart_item', { dish_id: 'D0001', quantity: 0 });
+    expect(await call('view_cart')).toMatchObject({ items: [], limits: { avoid_allergens: ['gluten'], max_total: 400 } });
+    const offered = (await call('search_restaurants', { limit: 20 })).restaurants.flatMap((r: any) => r.matching_dishes);
+    expect(offered.filter((d: any) => d.allergens.includes('gluten'))).toEqual([]);
+  });
+  it('forgets them after an order, or half an hour with an empty cart', async () => {
+    const user = await newUser();
+    const call = await mcp(user.id);
+    await call('add_to_cart', { dish_id: 'D0001', exclude_allergens: ['wheat'] });
+    await sql(`update carts set touched_at = now() - interval '31 minutes' where user_id = $1`, [user.id]);
+    expect((await call('view_cart')).limits.avoid_allergens).toEqual(['gluten']); // there is still a dish in it
+    await call('place_order', { confirmation_id: (await call('preview_order')).confirmation_id });
+    expect((await call('view_cart')).limits.avoid_allergens).toEqual([]);
+    await call('add_to_cart', { dish_id: 'D0002', diet: 'jain' });
+    expect((await call('view_cart')).limits.diet).toBe('jain');
+    await sql(`update carts set touched_at = now() - interval '31 minutes' where user_id = $1`, [user.id]);
+    expect((await call('view_cart')).limits.diet).toBe('nonveg');
+  });
+  it('keeps every limit when two adds arrive together', async () => {
+    const call = await mcp((await newUser()).id);
+    await Promise.all([call('add_to_cart', { dish_id: 'D0001', exclude_allergens: ['wheat'] }), call('add_to_cart', { dish_id: 'D0001', exclude_allergens: ['soy'] })]);
+    expect((await call('view_cart')).limits.avoid_allergens).toEqual(['gluten', 'soy']);
+  });
   it('isolates users', async () => {
     const [a, b] = await Promise.all([newUser(), newUser()]);
     const [callA, callB] = [await mcp(a.id), await mcp(b.id)];

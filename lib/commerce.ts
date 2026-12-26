@@ -18,7 +18,6 @@ interface Dish {
   allergens: string[]; price: number; prep_minutes: number; rating: number;
 }
 
-const profileLimits = (u: User): Limits => ({ diet: u.diet, avoid: u.allergens });
 const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString('hex')}`;
 
 async function mustGetUser(userId: string): Promise<User> {
@@ -54,8 +53,8 @@ function dishView(d: Dish, travel: number, limits: Limits) {
 
 export async function searchRestaurants(userId: string, input: SearchInput) {
   const user = await mustGetUser(userId);
-  const limits = tighten(profileLimits(user), { diet: input.diet, avoid: input.exclude_allergens });
   const { query } = await db();
+  const limits = tighten(await limitsFor(query, user), { diet: input.diet, avoid: input.exclude_allergens });
   const restaurants = await query<Restaurant>('select * from restaurants where city = $1', [user.city]);
   const byId = new Map(restaurants.map((r) => [r.id, { ...r, travel: travelMinutes(r, user) }]));
   // A cuisine nobody serves here ("biryani place", "sweets") is treated as search words instead.
@@ -67,11 +66,12 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const fits = (d: Dish) =>
     d.price <= (input.max_price ?? Infinity) && d.spice_level >= (input.min_spice ?? 0) && d.spice_level <= (input.max_spice ?? 5) &&
     byId.get(d.restaurant_id)!.rating >= (input.min_rating ?? 0) && eta(d) <= (input.max_eta_minutes ?? Infinity);
-  const terms = words(`${input.query ?? ''} ${isCuisine ? '' : asked}`).map(stem).filter((w) => !STOP.has(w));
+  const typed = words(`${input.query ?? ''} ${isCuisine ? '' : asked}`).map(stem).filter((w) => !STOP.has(w));
+  const terms = typed.length === 1 && /^(sweet|mithai|meetha)$/.test(typed[0]) ? ['dessert'] : typed; // not a place called Sweet Point
   // "dosa" asks for a dish, so a place called Dosa Cafe that sells none is not a match. "dosa cafe" names the place.
   const namesPlace = terms.some((t) => !DISH_WORDS.has(t));
   // Best tier wins, so "chicken biryani" never settles for butter chicken from a place called Biryani Hub.
-  //  3: every word is in the dish name    2: in the dish name plus cuisine, or all in the restaurant name
+  //  3: every word is in the dish name    2: in the dish name plus cuisine, or two or more words of a restaurant's name
   //  below 1: the share of words found anywhere, offered only as "closest"
   const score = (d: Dish) => {
     if (!terms.length) return 3;
@@ -79,7 +79,7 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
     const [dish, cuisine, place] = [d.name, r.cuisine, namesPlace ? r.name : ''].map((x) => words(x).map(stem));
     const every = (text: string[]) => terms.every((t) => text.includes(t));
     if (every(dish)) return 3;
-    if (every([...dish, ...cuisine]) || every(place)) return 2;
+    if (every([...dish, ...cuisine]) || (terms.length > 1 && every(place))) return 2;
     return terms.filter((t) => [...dish, ...cuisine, ...place].includes(t)).length / (terms.length + 1);
   };
   const scored = all.filter(fits).map((d) => ({ d, score: score(d) }));
@@ -148,7 +148,7 @@ export async function getMenu(userId: string, restaurantId: string) {
   if (!r) throw new TwiggyError('RESTAURANT_NOT_FOUND', `No restaurant has the id ${restaurantId}.`, {}, 404);
   const dishes = await query<Dish>('select * from dishes where restaurant_id = $1 order by id', [r.id]);
   const travel = travelMinutes(r, user);
-  const limits = tighten(profileLimits(user), await cartLimits(query, userId));
+  const limits = await limitsFor(query, user);
   return {
     restaurant: {
       restaurant_id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, open_hours: r.open_hours,
@@ -160,18 +160,33 @@ export async function getMenu(userId: string, restaurantId: string) {
 
 // ---------------------------------------------------------------- cart
 
-interface CartLimits { diet: Diet | null; avoid: string[]; max_total: number | null }
+interface CartLimits { diet: Diet | null; avoid: string[]; max_total: number | null } // max_total 0 means the user lifted it
+
+/** Limits stated for this order. They end when it is placed, or after half an hour with an empty cart. */
 async function cartLimits(q: Query, userId: string): Promise<CartLimits> {
-  const [c] = await q<CartLimits>('select diet, avoid, max_total from carts where user_id = $1', [userId]);
+  const [c] = await q<CartLimits>(
+    `select diet, avoid, max_total from carts c where user_id = $1 and
+       (touched_at > now() - interval '30 minutes' or exists (select 1 from cart_items i where i.user_id = c.user_id))`,
+    [userId],
+  );
   return c ?? { diet: null, avoid: [], max_total: null };
 }
+/** The profile plus what was stated for this order. The stricter one always wins. */
+const combined = (u: User, stated: CartLimits): Limits => tighten({ diet: u.diet, avoid: u.allergens }, stated);
+const limitsFor = async (q: Query, u: User) => combined(u, await cartLimits(q, u.id));
 
-/** Saves a stated limit for the whole order. undefined keeps the current one, 0 removes it. */
-async function setMaxTotal(q: Query, userId: string, max?: number) {
-  if (max !== undefined) await q('update carts set max_total = $2 where user_id = $1', [userId, Math.floor(max) || null]);
+type Stated = { diet?: Diet; exclude_allergens?: string[]; max_total?: number };
+/** Saves what the user stated. Runs before the add or preview it came with, so a refusal does not forget it. */
+async function saveLimits(userId: string, said: Stated) {
+  await (await db()).tx(async (q) => {
+    await lockCart(q, userId);
+    const before = await cartLimits(q, userId);
+    const { diet, avoid } = tighten({ diet: said.diet ?? 'nonveg', avoid: said.exclude_allergens ?? [] }, before);
+    const max = said.max_total === undefined ? before.max_total : Math.floor(said.max_total);
+    await q('update carts set diet = $2, avoid = $3, max_total = $4, touched_at = now() where user_id = $1', [userId, diet, avoid, max]);
+  });
 }
-const isOverLimit = (c: { total: number; limits: { max_total: number | null } }) =>
-  c.limits.max_total !== null && c.total > c.limits.max_total;
+const isOverLimit = (c: { total: number; limits: { max_total: number | null } }) => !!c.limits.max_total && c.total > c.limits.max_total;
 const overLimit = (total: number, max: number) =>
   new TwiggyError(
     'OVER_LIMIT',
@@ -181,7 +196,7 @@ const overLimit = (total: number, max: number) =>
 
 async function readCart(q: Query, user: User) {
   const stated = await cartLimits(q, user.id);
-  const limits = tighten(profileLimits(user), stated);
+  const limits = combined(user, stated);
   const rows = await q<Dish & { quantity: number; added_by: string }>(
     `select d.*, i.quantity, i.added_by from cart_items i join dishes d on d.id = i.dish_id
      where i.user_id = $1 order by i.added_at, d.id`,
@@ -213,9 +228,8 @@ export async function viewCart(userId: string): Promise<Cart> {
   return readCart((await db()).query, await mustGetUser(userId));
 }
 
-export interface AddInput {
-  dish_id: string; quantity?: number; replace_cart?: boolean;
-  diet?: Diet; exclude_allergens?: string[]; max_total?: number; added_by?: string;
+export interface AddInput extends Stated {
+  dish_id: string; quantity?: number; replace_cart?: boolean; added_by?: string;
 }
 
 /** Locks the user's cart row, so two edits (or an edit and an order) cannot interleave. */
@@ -223,24 +237,17 @@ async function lockCart(q: Query, userId: string) {
   await q('insert into carts (user_id) values ($1) on conflict do nothing', [userId]);
   await q('select 1 from carts where user_id = $1 for update', [userId]);
 }
-async function emptyCart(q: Query, userId: string) {
-  await q('delete from cart_items where user_id = $1', [userId]);
-  await q(`update carts set restaurant_id = null, diet = null, avoid = '{}', max_total = null where user_id = $1`, [userId]);
-}
 
 export async function addToCart(userId: string, input: AddInput): Promise<Cart> {
   const user = await mustGetUser(userId);
+  await saveLimits(userId, input);
   return (await db()).tx(async (q) => {
     await lockCart(q, userId);
     const [dish] = await q<Dish>('select * from dishes where id = $1', [input.dish_id]);
     if (!dish) throw new TwiggyError('DISH_NOT_FOUND', `No dish has the id ${input.dish_id}.`, {}, 404);
     const [r] = await q<Restaurant>('select * from restaurants where id = $1', [dish.restaurant_id]);
 
-    const stated = tighten(
-      { diet: input.diet ?? 'nonveg', avoid: input.exclude_allergens ?? [] },
-      await cartLimits(q, userId),
-    );
-    const why = violations(dish, tighten(profileLimits(user), stated));
+    const why = violations(dish, await limitsFor(q, user));
     if (why.length)
       throw new TwiggyError('BLOCKED_BY_PROFILE', `${dish.name} was not added: ${why.join(', ')}.`, { reasons: why });
     if (!r.is_open) throw new TwiggyError('RESTAURANT_CLOSED', `${r.name} is closed and cannot take orders.`);
@@ -267,10 +274,6 @@ export async function addToCart(userId: string, input: AddInput): Promise<Cart> 
        on conflict (user_id, dish_id) do update set quantity = excluded.quantity`,
       [userId, dish.id, quantity, input.added_by ?? ''],
     );
-    await q('update carts set restaurant_id = $2, diet = $3, avoid = $4 where user_id = $1', [
-      userId, r.id, stated.diet === 'nonveg' ? null : stated.diet, stated.avoid,
-    ]);
-    await setMaxTotal(q, userId, input.max_total);
     const cart = await readCart(q, user);
     if (isOverLimit(cart)) throw overLimit(cart.total, cart.limits.max_total!); // rolls the add back
     return cart;
@@ -279,9 +282,9 @@ export async function addToCart(userId: string, input: AddInput): Promise<Cart> 
 
 export async function updateCartItem(userId: string, dishId: string, quantity: number, maxTotal?: number): Promise<Cart> {
   const user = await mustGetUser(userId);
+  await saveLimits(userId, { max_total: maxTotal });
   return (await db()).tx(async (q) => {
     await lockCart(q, userId);
-    await setMaxTotal(q, userId, maxTotal);
     const before = await readCart(q, user);
     const changed = quantity
       ? await q('update cart_items set quantity = $3 where user_id = $1 and dish_id = $2 returning 1', [userId, dishId, quantity])
@@ -289,7 +292,6 @@ export async function updateCartItem(userId: string, dishId: string, quantity: n
     if (!changed.length) throw new TwiggyError('NOT_IN_CART', `${dishId} is not in the cart.`, {}, 404);
     const cart = await readCart(q, user);
     if (isOverLimit(cart) && cart.total > before.total) throw overLimit(cart.total, cart.limits.max_total!);
-    if (!cart.items.length) await emptyCart(q, userId);
     return cart;
   });
 }
@@ -319,13 +321,10 @@ function assertOrderable(cart: Cart) {
   if (isOverLimit(cart)) throw overLimit(cart.total, cart.limits.max_total!);
 }
 
-export async function previewOrder(userId: string, input: Pick<AddInput, 'diet' | 'exclude_allergens' | 'max_total'> = {}) {
+export async function previewOrder(userId: string, input: Stated = {}) {
   const user = await mustGetUser(userId);
+  await saveLimits(userId, input); // an allergy can come up after the dish is already in the cart
   const { query } = await db();
-  // An allergy can come up after the dish is already in the cart, so limits are tightened here too.
-  const stated = tighten({ diet: input.diet ?? 'nonveg', avoid: input.exclude_allergens ?? [] }, await cartLimits(query, userId));
-  await query('update carts set diet = $2, avoid = $3 where user_id = $1', [userId, stated.diet === 'nonveg' ? null : stated.diet, stated.avoid]);
-  await setMaxTotal(query, userId, input.max_total);
   const cart = await readCart(query, user);
   assertOrderable(cart);
   const warnings: string[] = [];
@@ -368,7 +367,8 @@ export async function placeOrder(userId: string, confirmationId: string) {
       await q('insert into order_items (order_id, dish_id, name, price, quantity) values ($1,$2,$3,$4,$5)', [
         id, i.dish_id, i.name, i.unit_price, i.quantity,
       ]);
-    await emptyCart(q, userId);
+    await q('delete from cart_items where user_id = $1', [userId]);
+    await q(`update carts set diet = null, avoid = '{}', max_total = null where user_id = $1`, [userId]);
     return { id };
   });
   // Thrown outside the transaction, so the used first id and the new second id are both saved.
@@ -455,6 +455,7 @@ export async function cancelOrder(userId: string, orderId: string): Promise<Orde
 export async function getUsuals(userId: string) {
   const user = await mustGetUser(userId);
   const { query } = await db();
+  const limits = await limitsFor(query, user);
   const rows = await query<Dish & { times: number; restaurant_name: string; is_open: boolean; city: string }>(
     `select d.*, r.name as restaurant_name, r.is_open, r.city, count(*)::int as times
      from order_items i join orders o on o.id = i.order_id join dishes d on d.id = i.dish_id
@@ -467,7 +468,7 @@ export async function getUsuals(userId: string) {
     usuals: rows.map((d) => ({
       dish_id: d.id, name: d.name, price: d.price, restaurant_id: d.restaurant_id, restaurant_name: d.restaurant_name,
       times_ordered: d.times,
-      orderable_now: d.is_open && d.city === user.city && !violations(d, profileLimits(user)).length,
+      orderable_now: d.is_open && d.city === user.city && !violations(d, limits).length,
     })),
   };
 }

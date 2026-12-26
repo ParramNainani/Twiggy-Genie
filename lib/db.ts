@@ -12,8 +12,10 @@ async function connect(): Promise<Db> {
     // Always check the server's certificate. pg already treats "require" that way, but warns that a later version will not.
     const connectionString = process.env.DATABASE_URL.replace(/\bsslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full');
     const pool = new Pool({ connectionString, max: 5 });
-    // The database may close an idle connection. Unhandled, that stops the process and every request in it.
-    pool.on('error', (e) => console.warn('Idle database connection closed:', e.message));
+    // The database may close a connection. Unhandled, that stops the process and every request in it.
+    const closed = (e: Error) => console.warn('Database connection closed:', e.message);
+    pool.on('error', closed);
+    pool.on('connect', (client) => client.on('error', closed)); // the same for a connection in use
     return {
       query: async (sql, params) => (await pool.query(sql, params)).rows as any,
       tx: async (fn) => {
@@ -22,12 +24,12 @@ async function connect(): Promise<Db> {
           await client.query('begin');
           const out = await fn(async (sql, params) => (await client.query(sql, params)).rows as any);
           await client.query('commit');
+          client.release();
           return out;
         } catch (e) {
-          await client.query('rollback');
+          // If the connection itself broke, rollback fails too. Report the first error and drop the connection.
+          await client.query('rollback').then(() => client.release(), (broken) => client.release(broken));
           throw e;
-        } finally {
-          client.release();
         }
       },
     };
@@ -46,7 +48,7 @@ async function connect(): Promise<Db> {
 /** Creates missing tables and loads the dataset once. Safe to run on every cold start. */
 async function prepare(db: Db) {
   const [{ ready }] = await db.query(`select to_regclass('chat_days') is not null and exists (
-    select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'carts' and column_name = 'max_total') as ready`);
+    select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'carts' and column_name = 'touched_at') as ready`);
   if (ready && (await db.query('select 1 from dishes limit 1')).length) return;
   const restaurants = (await import('../data/restaurants.json')).default;
   const dishes = (await import('../data/dishes.json')).default;
