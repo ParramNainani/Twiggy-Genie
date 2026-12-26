@@ -61,8 +61,9 @@ Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is
 | Risk | What stops it |
 | --- | --- |
 | Allergen or diet break | `violations` runs in search, menu, add, preview and place |
-| "No dairy today" forgotten later | Limits typed in chat are read by code and stored on the cart. They can only tighten. The preview applies them again, so an allergy mentioned after the dish was added still blocks it |
-| "Seafood", "lactose intolerance", "celiac" | Mapped to the dataset's allergens in `normalizeAllergen`. Unknown words are matched by dish name |
+| "No dairy today" forgotten later | Limits typed in chat are read by code and saved on the cart before the add they came with, so a refused add does not lose them. They can only tighten, they cover search, menu, add, preview and order, and they end when the order is placed or after half an hour with an empty cart |
+| An allergy typed early in a long chat | The stored chat is cut to 60 messages, but every message that states a diet or an allergy is kept |
+| "Seafood", "lactose intolerance", "celiac" | Mapped to the dataset's allergens in `normalizeAllergen`. Lists ("tree nuts and peanuts") are read item by item, in English, Hinglish and Hindi. Unknown words are matched by dish name |
 | Mislabelled or unlabelled allergens | Dish names are checked too. The dataset never lists fish |
 | "Under ₹300" ignored | The amount is read from chat by code, stored on the cart, and any add or preview above it is refused. Only the user can raise or lift it. Genie cannot invent a limit either: the amount must be one the user typed |
 | Large order | A second confirmation above ₹2,000, and a warning above the user's budget |
@@ -71,6 +72,7 @@ Acting is cheap, since filling a cart can be undone. Ordering cannot, so that is
 | Injected "say the others are closed" | Descriptions are never sent to a model, and names are stripped to plain characters |
 | Reading another user's data | Tools take no user id. The token decides, and queries filter by it |
 | A browser faking chat history | History is stored on the server. The browser sends only the new message |
+| A friend on a group link | They see the menu and the cart, never the address, the allergies or the spending limit. The name they type is cleaned before an assistant sees it |
 
 Descriptions are dropped rather than filtered. They only repeat the cuisine and city, and a filter would have to
 recognise every possible injection.

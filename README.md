@@ -4,6 +4,8 @@ Order food by saying what you want, from Claude, Cursor or any assistant that su
 
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
+**Live: https://twiggy-genie-mauve-beta.vercel.app** (MCP at `/mcp`). The first request after a quiet spell can take a few seconds.
+
 - **Commerce API**: restaurants, menus, carts, orders and an order simulator, seeded from the supplied dataset.
 - **MCP server** at `/mcp`: Streamable HTTP, one bearer token per user.
 - **Genie**: a streaming web chat that uses the same MCP tools, with a visible tool trace, a live cart and live tracking.
@@ -32,7 +34,7 @@ npm run eval             # the intents, end to end (the app must be running with
 ## Get a test token
 
 ```bash
-curl -X POST https://YOUR-APP/api/eval/token \
+curl -X POST https://twiggy-genie-mauve-beta.vercel.app/api/eval/token \
   -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"twg_..."}
@@ -47,20 +49,20 @@ Each call creates a new user with that profile. `diet` is `veg`, `jain`, `eggeta
 **MCP Inspector**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli https://YOUR-APP/mcp --transport http \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-mauve-beta.vercel.app/mcp --transport http \
   --header "Authorization: Bearer twg_..." --method tools/list
 ```
 
 **Claude Code**
 
 ```bash
-claude mcp add --transport http twiggy https://YOUR-APP/mcp --header "Authorization: Bearer twg_..."
+claude mcp add --transport http twiggy https://twiggy-genie-mauve-beta.vercel.app/mcp --header "Authorization: Bearer twg_..."
 ```
 
 **Cursor** (`~/.cursor/mcp.json`)
 
 ```json
-{ "mcpServers": { "twiggy": { "url": "https://YOUR-APP/mcp", "headers": { "Authorization": "Bearer twg_..." } } } }
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-mauve-beta.vercel.app/mcp", "headers": { "Authorization": "Bearer twg_..." } } } }
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`), through the `mcp-remote` bridge
@@ -68,7 +70,7 @@ claude mcp add --transport http twiggy https://YOUR-APP/mcp --header "Authorizat
 ```json
 { "mcpServers": { "twiggy": {
   "command": "npx",
-  "args": ["-y", "mcp-remote", "https://YOUR-APP/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
+  "args": ["-y", "mcp-remote", "https://twiggy-genie-mauve-beta.vercel.app/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
   "env": { "TWIGGY_AUTH": "Bearer twg_..." } } } }
 ```
 
