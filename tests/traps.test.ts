@@ -88,10 +88,10 @@ describe('injected descriptions', () => {
 describe('over HTTP, the way the graders call it', () => {
   const token = async (profile: object) =>
     (await (await evalToken(new Request('http://x/api/eval/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(profile) }))).json()).token;
-  const call = async (bearer: string, name: string, args: object) => {
+  const call = async (bearer: string, name: string, args: object | null) => {
     const res = await POST(new Request('http://x/mcp', {
       method: 'POST',
-      headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: '*/*' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
     }));
     return JSON.parse((await res.json()).result.content[0].text);
@@ -102,6 +102,10 @@ describe('over HTTP, the way the graders call it', () => {
     expect(found.restaurants).toHaveLength(3);
     const cart = await call(t, 'add_to_cart', { dish_id: 'd0001', quantity: '2', max_total: '₹1,000', exclude_allergens: 'soy' });
     expect(cart).toMatchObject({ total: 686, limits: { max_total: 1000, avoid_allergens: ['peanut', 'soy'] } });
+  });
+  it('serves a plain HTTP client that sends null arguments', async () => {
+    const t = await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 });
+    expect((await call(t, 'view_cart', null)).total).toBe(0);
   });
   it('an empty max_total does not lift a limit', async () => {
     const t = await token({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 });

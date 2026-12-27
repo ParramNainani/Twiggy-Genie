@@ -23,7 +23,10 @@ export async function POST(req: Request) {
   const json = await req.clone().json().catch(() => undefined); // the transport reports bad JSON itself
   const tidy = (m: any) => (m?.method === 'tools/call' && m.params ? { ...m, params: { ...m.params, arguments: tidyArgs(m.params.arguments) } } : m);
   const parsedBody = Array.isArray(json) ? json.map(tidy) : tidy(json);
-  const res = await transport.handleRequest(req, { parsedBody });
+  // Every reply here is JSON, so a plain HTTP client that does not also accept an event stream is served, not refused.
+  const headers = new Headers(req.headers);
+  headers.set('accept', 'application/json, text/event-stream');
+  const res = await transport.handleRequest(new Request(req, { headers }), { parsedBody });
   for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
   return res;
 }

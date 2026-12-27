@@ -32,16 +32,16 @@ const order = z.object({
 const id = (what: string) => z.string().trim().toUpperCase().max(20).describe(what);
 const statedDiet = z.enum([...DIETS, 'vegetarian']).transform((d): Diet => (d === 'vegetarian' ? 'veg' : d)).optional().describe("Only if the user states a stricter diet than their profile. Can't loosen the profile. For vegan, use veg and add dairy to exclude_allergens.");
 const statedAvoid = z.array(z.string().max(40)).max(20).optional()
-  .describe(`Allergens the user mentions in the conversation, added to their profile. Known: ${KNOWN_ALLERGENS.join(', ')}`);
+  .describe(`Allergens the user mentions in the conversation, on top of their profile. Pass them on every search, add and preview. Known: ${KNOWN_ALLERGENS.join(', ')}`);
 
 const maxTotal = z.number().min(0).max(1_000_000).optional()
   .describe('The most the user said the whole order may cost, in rupees ("under ₹300"). Kept for this order and enforced: going over returns OVER_LIMIT. Raise it only if the user agrees. 0 removes it. Leave it out if the user named no limit: the profile budget is not one.');
 
 const NUMBERS = new Set(['max_price', 'min_rating', 'max_eta_minutes', 'min_spice', 'max_spice', 'limit', 'quantity', 'max_total']);
 /** Models often send null or "" for an argument they mean to leave out, "2" or "₹1,500" for a number, and "peanut" for ["peanut"]. The schemas then check the result. */
-export function tidyArgs(args: Record<string, unknown> = {}): Record<string, unknown> {
+export function tidyArgs(args?: Record<string, unknown> | null): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(args)
+    Object.entries(args ?? {})
       .filter(([, v]) => v !== null && v !== '')
       .map(([k, v]) => {
         if (typeof v !== 'string') return [k, v];
