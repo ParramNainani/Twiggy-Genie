@@ -182,6 +182,26 @@ Failures found on Haiku, and what changed:
 
 Use the production domain. Preview URLs may sit behind Vercel's login, which blocks MCP clients.
 
+## AI usage log
+
+Built solo by Parram Nainani using Claude Code. I directed the project: I set the goals, chose the model and switched it to cut
+the cost per run, decided when to simplify the code, when to test further and when each version went live, and deployed it on my own Vercel account.
+I tried the live app by hand, found the dosa search problem in Delhi and had the Vercel security warning fixed. Claude Code wrote code, tests and
+docs under my direction and is listed as co-author on the commits.
+
+| When | Claude Code was used for | My decisions and findings |
+| --- | --- | --- |
+| 23 to 24 Dec | The commerce core, MCP server, Genie and evals. A comparison of Sonnet 5.5 and Haiku 5.5 on 52 cases | Use Claude, then the cheaper model, because of the cost of each run |
+| 25 to 26 Dec | Attacking the MCP server and closing the allergy and budget gaps that showed. Order history and weather | Keep improving, and push in steps |
+| 27 Dec | Preparing the deployment, code review, thousands of random MCP calls, repeated live checks, and fixes for what they showed | Deploy on Vercel's free plan. Found that a dosa search in Delhi listed a restaurant that sells none. Asked for a simpler codebase and four more test rounds, and chose to publish 53 of 54 as it is |
+
+Where the AI was wrong, and how it showed:
+
+- A prompt rule to show the bill again was ignored 6 times out of 6, so the rule moved into code (X14 above).
+- A change that passed every test broke the live `/mcp` for about 10 minutes, because Vercel runs a newer Node than the tests did. CI now places an order through `/mcp` on that version.
+
+At run time, Genie uses Claude Haiku 5.5. The MCP server and the REST API use no model.
+
 ## Known limits
 
 - Orders and payments are simulated. The dataset has no fees, so the total is the sum of dish prices.
