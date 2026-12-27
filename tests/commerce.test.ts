@@ -3,11 +3,15 @@ import dishes from '@/data/dishes.json';
 import restaurants from '@/data/restaurants.json';
 import { issueToken, login, userForToken, createUser } from '@/lib/auth';
 import { searchRestaurants, statusAt } from '@/lib/commerce';
+import { DEMO_USERS } from '@/lib/schema';
 import { mcp, newUser, sql } from './helpers';
 
 const closed = restaurants.find((r) => !r.is_open && r.city === 'Bengaluru')!;
 
 describe('auth', () => {
+  it('has the test logins from the README', async () => {
+    for (const { email, diet, allergens } of DEMO_USERS) expect(await login(email, 'twiggy-demo-2026')).toMatchObject({ diet, allergens });
+  });
   it('logs in, rejects a wrong password, and locks after repeated failures', async () => {
     const p = { name: 'A', city: 'Pune', diet: 'veg', allergens: [], budget: 300 };
     const u = await createUser(p, { email: 'a@example.com', password: 'correct horse' });

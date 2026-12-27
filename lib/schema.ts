@@ -122,3 +122,11 @@ create table if not exists chat_days (
   turns integer not null
 );
 `;
+
+// Shared logins for trying the app, listed in the README. The password is public on purpose, so nothing private belongs in them.
+const DEMO_PASSWORD_HASH =
+  'a58acb8310dbbbc0e29106f9a16f7461:d76cc1806a8cd860a4fae53e3757939fdbb22e67ea9911cd85fa25e7fa76d79392e185e852746ee452aadef3cc79272fa1c1dd371513081cae44e1e2f3d46923';
+export const DEMO_USERS = [
+  { email: 'veg@demo.twiggy.example', name: 'Asha', city: 'Bengaluru', address: 'City centre, Bengaluru', lat: 12.9716, lng: 77.5946, diet: 'veg', allergens: ['peanut'] },
+  { email: 'nonveg@demo.twiggy.example', name: 'Kabir', city: 'Delhi', address: 'City centre, Delhi', lat: 28.6139, lng: 77.209, diet: 'nonveg', allergens: [] },
+].map((u) => ({ ...u, password_hash: DEMO_PASSWORD_HASH }));

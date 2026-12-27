@@ -1,4 +1,4 @@
-import { SCHEMA } from './schema';
+import { DEMO_USERS, SCHEMA } from './schema';
 
 export type Query = <T = Record<string, any>>(sql: string, params?: unknown[]) => Promise<T[]>;
 export interface Db {
@@ -49,7 +49,7 @@ async function connect(): Promise<Db> {
 async function prepare(db: Db) {
   const [{ ready }] = await db.query(`select to_regclass('chat_days') is not null and exists (
     select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'carts' and column_name = 'touched_at') as ready`);
-  if (ready && (await db.query('select 1 from dishes limit 1')).length) return;
+  if (ready && (await db.query('select 1 from users where email = $1 and exists (select 1 from dishes)', [DEMO_USERS.at(-1)!.email])).length) return;
   const restaurants = (await import('../data/restaurants.json')).default;
   const dishes = (await import('../data/dishes.json')).default;
   await db.tx(async (q) => {
@@ -61,6 +61,12 @@ async function prepare(db: Db) {
         [JSON.stringify(rows)],
       );
     }
+    await q(
+      `insert into users (email, name, city, address, lat, lng, diet, allergens, password_hash)
+       select email, name, city, address, lat, lng, diet, allergens, password_hash from jsonb_populate_recordset(null::users, $1::jsonb)
+       on conflict (email) do nothing`,
+      [JSON.stringify(DEMO_USERS)],
+    );
   });
 }
 
