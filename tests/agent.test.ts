@@ -85,6 +85,12 @@ describe('consent gate', () => {
       expect(JSON.stringify(model.doStreamCalls[0].prompt).includes(`yes to preview ${preview.confirmation_id}`)).toBe(told);
     }
   });
+  it('asks for the bill again when a "no" becomes "actually yes"', async () => {
+    const { u, preview, model } = await setup();
+    const [out] = await outputs({ user: u, history: [user('dosa'), assistant(preview), user('no'), says('Something else? Pizza or Chinese?')], message: user('actually yes'), model });
+    expect(out.error.code).toBe('USER_HAS_NOT_CONFIRMED');
+    expect(JSON.stringify(model.doStreamCalls[0].prompt)).toContain('want this cart after all');
+  });
   it('tells the model which cuisines are open, so it does not offer a dosa in Delhi', async () => {
     const model = reckless('view_cart', {});
     await outputs({ user: await newUser({ city: 'Delhi' }), history: [], message: user('something nice'), model });

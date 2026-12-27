@@ -215,7 +215,7 @@ OPEN CUISINES: ${cuisines.join(', ')}. No other cuisine is available in ${user.c
 CART: ${items ? `${items}. From ${cart.restaurant!.name}. Total ₹${cart.total}.${cart.problems.length ? ` Cannot be ordered: ${cart.problems.join('. ')}.` : ''}` : 'empty'}
 CONVERSATION: ${firstMessage ? 'this is the first message, so there is nothing for "it", "that" or "two" to refer to unless the cart above has items' : 'in progress'}${agreedTo ? `
 CONSENT: the user just said yes to preview ${agreedTo}. Call place_order with it now.` : items ? `
-CONSENT: none this turn, so place_order would be refused. If your reply asks whether to order this cart, call preview_order first.` : ''}${/[\u0900-\u097F]/.test(said) ? `
+CONSENT: none this turn, so place_order would be refused. ${isYes(said) && /^actually\b/i.test(said.trim()) ? 'They said no and now want this cart after all: call preview_order now, state its total and ask for a yes.' : 'If your reply asks whether to order this cart, call preview_order first.'}` : ''}${/[\u0900-\u097F]/.test(said) ? `
 SCRIPT: the user writes in Devanagari, so write your whole reply in Devanagari.` : ''}`;
 }
 
