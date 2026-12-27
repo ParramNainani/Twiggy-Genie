@@ -47,8 +47,9 @@ function cleanProfile(p: z.infer<typeof profileInput>) {
   // Without a pin the user is placed at the city centre. A pin far outside the city is ignored.
   const pin = p.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : centre;
   const at = distanceKm(pin, centre) <= 40 ? pin : centre;
+  const address = p.address?.replace(/^city centre, [a-z]+$/i, ''); // the default of the city they lived in before
   return [
-    p.name, city, p.address || `City centre, ${city}`, at.lat, at.lng, diet, normalizeAllergens(vegan ? [...p.allergens, 'dairy'] : p.allergens), p.budget,
+    p.name, city, address || `City centre, ${city}`, at.lat, at.lng, diet, normalizeAllergens(vegan ? [...p.allergens, 'dairy'] : p.allergens), p.budget,
   ];
 }
 

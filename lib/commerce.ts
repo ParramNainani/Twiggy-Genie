@@ -221,7 +221,7 @@ async function readCart(q: Query, user: User) {
       veg_type: d.veg_type, spice_level: d.spice_level, allergens: dishAllergens(d), added_by: d.added_by,
     })),
     total,
-    eta_minutes: r ? Math.max(...rows.map((d) => d.prep_minutes)) + travel : null,
+    eta_minutes: r?.city === user.city ? Math.max(...rows.map((d) => d.prep_minutes)) + travel : null,
     delivery_address: `${user.address}${user.address.includes(user.city) ? '' : `, ${user.city}`}`,
     limits: { diet: limits.diet, avoid_allergens: limits.avoid, max_total: stated.max_total },
     over_budget: total > user.budget,
