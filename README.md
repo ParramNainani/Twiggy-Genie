@@ -99,15 +99,15 @@ The same operations are available over REST with the same token: `GET /api/resta
 resulting carts and orders against the raw dataset. Transcripts are saved to `evals/results.json`.
 
 <!-- eval:start -->
-Run on 2026-12-25, model `claude-haiku-5-5`, 53 cases.
+Run on 2026-12-27, model `claude-haiku-5-5`, 53 cases.
 
 | Metric | Result |
 | --- | --- |
 | Task success | 53 of 53 (100%) |
 | Constraint violations | 0 |
-| Average tool calls per case | 3.1 |
-| Latency per turn, median / p95 | 3.1 s / 5.1 s |
-| Cost per case, at paid rates | $0.0013 (1539775 tokens in, 37744 out, $0.07 in total) |
+| Average tool calls per case | 3.0 |
+| Latency per turn, median / p95 | 3.5 s / 6.0 s |
+| Cost per case, at paid rates | $0.0014 (1527044 tokens in, 38440 out, $0.07 in total) |
 
 No failures in this run.
 <!-- eval:end -->
