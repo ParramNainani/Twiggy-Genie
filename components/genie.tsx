@@ -2,7 +2,7 @@
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Weather } from '@/lib/weather';
 import { api, rupees, type Cart, type User } from './api';
 import { CartPanel } from './cart-panel';
@@ -39,27 +39,85 @@ function errorText(e: Error) {
 }
 
 export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) => void }) {
-  const { messages, sendMessage, setMessages, status, error } = useChat({ transport });
+  const { messages, sendMessage, setMessages, status, error, stop } = useChat({ transport });
   const [cart, setCart] = useState<Cart | null>(null);
   const [draft, setDraft] = useState('');
+  const [notice, setNotice] = useState('');
+  // 'chat': the saved chat is loading. 'reply': Genie is answering on the server, but not to this page.
+  const [waiting, setWaiting] = useState<'' | 'chat' | 'reply'>('');
   const [dialog, setDialog] = useState<'profile' | 'connect' | 'orders' | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [returning, setReturning] = useState(false);
   const [aloud, setAloud] = useState(false);
   const [lang, setLang] = useState<VoiceLang>('en-IN');
   const end = useRef<HTMLDivElement>(null);
-  const busy = status === 'submitted' || status === 'streaming';
+  const streaming = status === 'submitted' || status === 'streaming';
+  const busy = streaming || waiting !== '';
 
-  const refresh = useCallback(() => { api<Cart>('/api/cart').then(setCart, () => {}); }, []);
-  const send = useCallback((text: string) => { if (text.trim()) { void sendMessage({ text }); setDraft(''); } }, [sendMessage]);
+  // A slow answer to an earlier request must not bring back an old cart.
+  const newest = useRef(0);
+  const showCart = useCallback((c: Cart) => { newest.current++; setCart(c); }, []);
+  const refresh = useCallback(() => {
+    const mine = ++newest.current;
+    api<Cart>('/api/cart').then((c) => { if (mine === newest.current) setCart(c); }, () => {});
+  }, []);
+
+  /** Shows the saved chat. If Genie is still answering there, waits for the reply. */
+  const load = useCallback(async () => {
+    const saved: { messages: UIMessage[]; answering: boolean } = await api('/api/chat');
+    setMessages(saved.messages);
+    setWaiting(saved.answering ? 'reply' : '');
+    return saved.messages;
+  }, [setMessages]);
+  const loaded = useRef<Promise<unknown>>(undefined);
+  useEffect(() => { loaded.current = load().catch(() => {}); }, [load]);
+  useEffect(() => {
+    if (waiting !== 'reply') return;
+    const t = setInterval(() => { load().catch(() => {}); }, 3000);
+    return () => clearInterval(t);
+  }, [waiting, load]);
+
+  const send = useCallback(async (text: string) => {
+    if (!text.trim()) return;
+    setDraft('');
+    setNotice('');
+    setWaiting('chat');
+    await loaded.current; // or the saved chat would arrive later and replace this message
+    setWaiting('');
+    void sendMessage({ text });
+  }, [sendMessage]);
   const review = () => send('Show me the bill for this cart');
   const voice = useVoice(send);
 
   useEffect(() => { api('/api/orders').then((r) => setReturning(r.orders.length > 0), () => {}); }, []);
   useEffect(() => { api('/api/weather').then((r) => setWeather(r.weather), () => {}); }, [user.city]);
-  useEffect(() => { api('/api/chat').then((r) => setMessages(r.messages), () => {}); }, [setMessages]);
   // The cart follows each tool result, and is polled so that friends' additions show up.
   const last = messages.at(-1);
+
+  // The connection dropped, or has been silent for too long. The server finishes and saves the reply anyway, so get it from there.
+  const recover = useEffectEvent(async () => {
+    const sent = textOf(messages.findLast((m) => m.role === 'user'));
+    setWaiting('chat');
+    void stop();
+    try {
+      const saved = await load();
+      if (textOf(saved.findLast((m) => m.role === 'user')) === sent) return;
+      setDraft(sent);
+      setNotice('Your message did not reach Genie. Send it again.');
+    } catch {
+      setWaiting('');
+      setNotice('No connection to Genie. Check your internet, then reload the page.');
+    }
+  });
+  const dropped = error instanceof TypeError; // what fetch throws when the network fails
+  useEffect(() => { if (dropped) void recover(); }, [dropped]);
+  useEffect(() => {
+    if (!streaming) return;
+    const t = setTimeout(() => void recover(), 25_000);
+    return () => clearTimeout(t);
+  }, [streaming, messages]);
+  const problem = notice || (error && !dropped ? errorText(error) : !busy && last && (last.role === 'user' || !textOf(last)) ? 'Genie did not finish that reply. Try again.' : '');
+
   const finished = toolsOf(last).filter((t) => t.state === 'output-available').length;
   useEffect(refresh, [refresh, finished, status, user]);
   useEffect(() => {
@@ -118,8 +176,8 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
               })}
             </article>
           ))}
-          {status === 'submitted' && <p className="thinking" role="status">Genie is looking…</p>}
-          {error && <p className="error" role="alert">{errorText(error)}</p>}
+          {(status === 'submitted' || waiting) && <p className="thinking" role="status">Genie is looking…</p>}
+          {problem && <p className="error" role="alert">{problem}</p>}
           <div ref={end} />
         </div>
 
@@ -137,7 +195,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
         </form>
       </main>
 
-      <CartPanel cart={cart} onCart={setCart} onCheckout={review} busy={busy} />
+      <CartPanel cart={cart} onCart={showCart} onCheckout={review} busy={busy} />
 
       {dialog === 'profile' && <ProfileDialog user={user} onUser={onUser} onClose={() => setDialog(null)} />}
       {dialog === 'orders' && <OrdersDialog onAgain={(t) => { if (!busy) send(t); }} onClose={() => setDialog(null)} />}

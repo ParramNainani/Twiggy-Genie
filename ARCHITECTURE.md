@@ -87,6 +87,7 @@ instance agrees. `SIM_SPEED` makes it faster for demos.
 ## Choices worth knowing
 
 - **Genie connects to the MCP server in memory.** It lists and calls the same tools with the same schemas as `/mcp`, without the app making network calls to itself.
+- **A message is saved before Genie answers it.** If the page is reloaded or its connection drops, the server still finishes the reply, and the page fetches it from there. It never resends a message by itself.
 - **The MCP endpoint is stateless.** All state is in Postgres, so any instance can answer any request.
 - **Search says what it left out.** `hidden_for_safety` lets an assistant answer "the prawn curries contain shellfish" instead of "nothing found", and `exact_match: false` stops it passing off a near miss as the real thing.
 - **One restaurant per cart.** Adding from another needs `replace_cart`, so a cart is never emptied by accident.

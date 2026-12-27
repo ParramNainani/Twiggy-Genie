@@ -2,7 +2,9 @@ import type { UIMessage } from 'ai';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
+import { GET as getChat } from '@/app/api/chat/route';
 import { billFor, isYes, runGenie, spendingLimit, trim, typedLimits } from '@/lib/agent';
+import { issueToken } from '@/lib/auth';
 import { addToCart, updateCartItem } from '@/lib/commerce';
 import { mcp, newUser, sql } from './helpers';
 
@@ -181,4 +183,14 @@ describe('limits typed in a long chat', () => {
     const [out] = await outputs({ user: u, history: [], message: user('chettinad chicken'), model: reckless('add_to_cart', { dish_id: 'D0002', diet: 'vegetarian' }) });
     expect(out.error.code).toBe('BLOCKED_BY_PROFILE');
   });
+});
+
+it('says that Genie is still answering a message with no reply yet, until its time is up', async () => {
+  const u = await newUser();
+  const token = await issueToken(u.id, 'eval');
+  const chat = async () => (await getChat(new Request('http://x/api/chat', { headers: { authorization: `Bearer ${token}` } }))).json();
+  await sql('insert into chats (user_id, messages) values ($1, $2::jsonb)', [u.id, JSON.stringify([user('a dosa')])]);
+  expect(await chat()).toMatchObject({ answering: true, messages: [{ role: 'user' }] });
+  await sql(`update chats set updated_at = now() - interval '3 minutes' where user_id = $1`, [u.id]);
+  expect((await chat()).answering).toBe(false);
 });

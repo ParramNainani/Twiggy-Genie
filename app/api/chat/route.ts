@@ -8,16 +8,19 @@ import { body, requireUser, route } from '@/lib/http';
 export const maxDuration = 120;
 
 // History lives on the server. If the browser sent it, a page could invent a preview the user never saw.
-async function load(userId: string): Promise<UIMessage[]> {
-  const [row] = await (await db()).query('select messages from chats where user_id = $1', [userId]);
-  return row?.messages ?? [];
+async function load(userId: string): Promise<{ messages: UIMessage[]; answering: boolean }> {
+  const [row] = await (await db()).query(
+    `select messages, updated_at > now() - make_interval(secs => $2) as recent from chats where user_id = $1`, [userId, maxDuration]);
+  const messages: UIMessage[] = row?.messages ?? [];
+  // A message with no reply yet: Genie is still on it, unless its time is up.
+  return { messages, answering: messages.at(-1)?.role === 'user' && row.recent };
 }
-/** Adds one turn to what is stored now, not to what this request loaded, so two messages at once keep each other. */
-async function append(userId: string, turn: UIMessage[]) {
+/** Adds messages to what is stored now, not to what this request loaded, so two messages at once keep each other. */
+async function append(userId: string, added: UIMessage[]) {
   await (await db()).tx(async (q) => {
     await q('insert into chats (user_id) values ($1) on conflict do nothing', [userId]);
     const [{ messages }] = await q('select messages from chats where user_id = $1 for update', [userId]);
-    await q('update chats set messages = $2::jsonb, updated_at = now() where user_id = $1', [userId, JSON.stringify(trim([...messages, ...turn]))]);
+    await q('update chats set messages = $2::jsonb, updated_at = now() where user_id = $1', [userId, JSON.stringify(trim([...messages, ...added]))]);
   });
 }
 
@@ -30,7 +33,7 @@ async function countTurn() {
     throw new TwiggyError('DAILY_LIMIT', 'Genie has reached its limit for today. Try again tomorrow.', {}, 429);
 }
 
-export const GET = (req: Request) => route(async () => ({ messages: await load((await requireUser(req)).id) }));
+export const GET = (req: Request) => route(async () => load((await requireUser(req)).id));
 export const DELETE = (req: Request) =>
   route(async () => {
     await (await db()).query('delete from chats where user_id = $1', [(await requireUser(req)).id]);
@@ -44,9 +47,10 @@ export const POST = (req: Request) =>
     if (!hasModelKey())
       throw new TwiggyError('NO_MODEL_KEY', 'Genie has no model key. Set ANTHROPIC_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY.', {}, 503);
     await countTurn();
-    const history = await load(user.id);
+    const { messages: history } = await load(user.id);
     const message: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
-    const result = await runGenie({ user, history, message });
+    // Saved before the reply, so a page that is reloaded or loses its connection still finds its message.
+    const [result] = await Promise.all([runGenie({ user, history, message }), append(user.id, [message])]);
     return createUIMessageStreamResponse({
       consumeSseStream: consumeStream, // finish and save the turn even if the browser disconnects
       stream: toUIMessageStream({
@@ -58,7 +62,7 @@ export const POST = (req: Request) =>
           part.type === 'finish' ? { model: MODEL_ID, usage: part.totalUsage } : undefined,
         onError: (e) =>
           /quota|rate|429/i.test(String(e)) ? 'Genie is getting too many requests. Try again in a minute.' : 'Genie could not answer. Try again.',
-        onEnd: ({ messages }) => append(user.id, messages.slice(history.length)),
+        onEnd: ({ messages }) => append(user.id, messages.slice(history.length + 1)),
       }),
     });
   });

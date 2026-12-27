@@ -266,6 +266,9 @@ export async function runGenie(turn: Turn) {
       ...(isClaude ? { providerOptions: { anthropic: CLAUDE_OPTIONS } } : { temperature: 0.2 }),
       stopWhen: isStepCount(MAX_STEPS),
       onEnd: close,
+      onAbort: close,
+      // A model that goes silent must not hold the request until the platform kills it, or the turn is never saved.
+      timeout: { firstChunkMs: 30_000, chunkMs: 30_000, totalMs: 100_000 },
       onError: ({ error }) => {
         console.error('Genie model error', error);
         void close();

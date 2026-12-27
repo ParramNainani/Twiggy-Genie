@@ -11,7 +11,7 @@ async function connect(): Promise<Db> {
     const { Pool } = (await import('pg')).default;
     // Always check the server's certificate. pg already treats "require" that way, but warns that a later version will not.
     const connectionString = process.env.DATABASE_URL.replace(/\bsslmode=(prefer|require|verify-ca)\b/, 'sslmode=verify-full');
-    const pool = new Pool({ connectionString, max: 5 });
+    const pool = new Pool({ connectionString, max: 5, connectionTimeoutMillis: 10_000, query_timeout: 15_000 }); // fail, never hang
     // The database may close a connection. Unhandled, that stops the process and every request in it.
     const closed = (e: Error) => console.warn('Database connection closed:', e.message);
     pool.on('error', closed);
