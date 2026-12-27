@@ -5,6 +5,7 @@ import { db } from './db';
 import { TwiggyError } from './errors';
 import { CITIES, distanceKm, resolveCity } from './geo';
 import { normalizeAllergens, normalizeDiet, type Diet } from './guard';
+import { DEMO_USERS } from './schema';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: string, len: number) => Promise<Buffer>;
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -95,7 +96,8 @@ export async function login(email: string, password: string): Promise<User> {
   // Hash even for unknown emails so response time does not reveal who has an account.
   const ok = await passwordMatches(password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !ok) {
-    if (row)
+    // The demo passwords are public, so a lock protects nothing there and would shut everyone else out.
+    if (row && !DEMO_USERS.some((u) => u.email === email.toLowerCase()))
       await query(
         `update users set failed_logins = (failed_logins + 1) % 8,
          locked_until = case when failed_logins + 1 >= 8 then now() + interval '15 minutes' end where id = $1`,

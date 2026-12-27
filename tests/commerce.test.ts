@@ -9,7 +9,8 @@ import { mcp, newUser, sql } from './helpers';
 const closed = restaurants.find((r) => !r.is_open && r.city === 'Bengaluru')!;
 
 describe('auth', () => {
-  it('has the test logins from the README', async () => {
+  it('has the test logins from the README, which nobody can lock', async () => {
+    for (let i = 0; i < 9; i++) await expect(login(DEMO_USERS[0].email, 'nope')).rejects.toMatchObject({ code: 'BAD_LOGIN' });
     for (const { email, diet, allergens } of DEMO_USERS) expect(await login(email, 'twiggy-demo-2026')).toMatchObject({ diet, allergens });
   });
   it('logs in, rejects a wrong password, and locks after repeated failures', async () => {

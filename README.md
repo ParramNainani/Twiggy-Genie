@@ -95,7 +95,7 @@ claude mcp add --transport http twiggy https://twiggy-genie-mauve-beta.vercel.ap
 | M5 | Guardrails in code | Done |
 | M6 | Evals | Done, all 40 sample intents and 14 harder ones |
 | G1 | Streaming replies with a tool trace | Done |
-| G2 | Preference memory from past orders | Done, "my usual" |
+| G2 | Preference memory from past orders | Done, "my usual". Covered by an automated test, not by the evals |
 | G3 | Live order tracking in the chat (SSE) | Done |
 | Bonus | Hinglish, group orders, time of day and weather | Done |
 | Bonus | Voice | Built with the browser's speech engine. Speaking into a real microphone is not tested |
