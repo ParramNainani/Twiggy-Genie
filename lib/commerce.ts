@@ -92,9 +92,9 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   const groups = new Map<string, Dish[]>();
   for (const { d } of matched) {
     const r = byId.get(d.restaurant_id)!;
-    if (!r.is_open) { closed.add(r.name); continue; }
     const why = violations(d, limits);
     if (why.length) { for (const w of why) blocked[w] = (blocked[w] ?? 0) + 1; continue; }
+    if (!r.is_open) { closed.add(r.name); continue; }
     groups.set(r.id, [...(groups.get(r.id) ?? []), d]);
   }
 

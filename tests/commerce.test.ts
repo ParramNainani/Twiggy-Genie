@@ -49,6 +49,12 @@ describe('search', () => {
     expect(out.restaurants).toEqual([]);
     expect(out.hidden_for_safety.map((h) => h.reason)).toContain('contains shellfish');
   });
+  it('does not say a closed restaurant has a dish this user can never have', async () => {
+    const safe = await newUser({ city: 'Delhi' });
+    expect((await searchRestaurants(safe.id, { query: 'dabeli' })).closed_matches).toContain('Dragon Corner 117');
+    const allergic = await newUser({ city: 'Delhi', allergens: ['peanut'] });
+    expect((await searchRestaurants(allergic.id, { query: 'dabeli' })).closed_matches).toEqual([]);
+  });
   it('says when nothing matches exactly', async () => {
     const u = await newUser({ city: 'Delhi' });
     expect((await searchRestaurants(u.id, { query: 'chicken biryani' })).exact_match).toBe(false);
