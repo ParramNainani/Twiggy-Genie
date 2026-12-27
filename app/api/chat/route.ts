@@ -43,12 +43,15 @@ export const DELETE = (req: Request) =>
 export const POST = (req: Request) =>
   route(async () => {
     const user = await requireUser(req);
-    const { text } = await body(req, z.object({ text: z.string().trim().min(1).max(1000) }));
+    const { id, text } = await body(req, z.object({
+      id: z.string().regex(/^[\w-]{1,40}$/).optional(), // lets the page check later that this message arrived
+      text: z.string().trim().min(1).max(1000),
+    }));
     if (!hasModelKey())
       throw new TwiggyError('NO_MODEL_KEY', 'Genie has no model key. Set ANTHROPIC_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY.', {}, 503);
     await countTurn();
     const { messages: history } = await load(user.id);
-    const message: UIMessage = { id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
+    const message: UIMessage = { id: id ?? crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] };
     // Saved before the reply, so a page that is reloaded or loses its connection still finds its message.
     const [result] = await Promise.all([runGenie({ user, history, message }), append(user.id, [message])]);
     return createUIMessageStreamResponse({

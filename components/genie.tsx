@@ -13,9 +13,7 @@ import { useVoice, type VoiceLang } from './use-voice';
 // The server keeps the history, so only the new text is sent.
 const transport = new DefaultChatTransport({
   api: '/api/chat',
-  prepareSendMessagesRequest: ({ messages }) => ({
-    body: { text: messages.at(-1)!.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') },
-  }),
+  prepareSendMessagesRequest: ({ messages }) => ({ body: { id: messages.at(-1)!.id, text: textOf(messages.at(-1)) } }),
 });
 
 const textOf = (m?: UIMessage) => m?.parts.map((p) => (p.type === 'text' ? p.text : '')).join('') ?? '';
@@ -96,13 +94,13 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
 
   // The connection dropped, or has been silent for too long. The server finishes and saves the reply anyway, so get it from there.
   const recover = useEffectEvent(async () => {
-    const sent = textOf(messages.findLast((m) => m.role === 'user'));
+    const sent = messages.findLast((m) => m.role === 'user');
     setWaiting('chat');
     void stop();
     try {
       const saved = await load();
-      if (textOf(saved.findLast((m) => m.role === 'user')) === sent) return;
-      setDraft(sent);
+      if (saved.some((m) => m.id === sent?.id)) return;
+      setDraft(textOf(sent));
       setNotice('Your message did not reach Genie. Send it again.');
     } catch {
       setWaiting('');
