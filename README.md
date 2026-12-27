@@ -132,6 +132,7 @@ Failures found on Haiku, and what changed:
 - **X2**, "swap the paneer for something less spicy": Genie looked only for a milder paneer dish, then asked instead of swapping. The prompt now says that the new dish need not be similar and that a swap request is already agreement.
 - **5**, ten dishes for the office, above ₹2,000: the run before this fix, on 2026-12-25, scored 52 of 53. Genie asked for the second yes itself instead of calling `place_order`, so the order was never placed. The code now names the exact preview a plain yes belongs to. The results above are from after the fix, run four cases at a time.
 - **X14**, "a paneer dish", then a question about allergens, then "ok order it": found on 2026-12-27 by talking to Genie, after a run that scored 53 of 53. Genie answered the question without a new preview, so the yes belonged to no preview and the order was refused with a confusing reply. A prompt line asking for a new preview was ignored 6 times out of 6. The fix is in code (`billFor`): a preview stays valid across a question that Genie only answers, if the yes is clearly about ordering and no allergy, diet or price limit came up. The conversation was then added as a case.
+- **10**, "chinese food, I am allergic to soy" in Hyderabad, which has no Chinese food: the first run with X14, on 2026-12-27, scored 53 of 54. Genie said so but never mentioned the soy allergy, and failed again on a rerun. The prompt now tells it to name an allergy the user mentions, also when it has nothing to offer.
 
 ## Also included
 
