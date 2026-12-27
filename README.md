@@ -14,7 +14,7 @@ One Next.js app and one Postgres database. How and why is in [ARCHITECTURE.md](A
 
 ## Run it
 
-Needs Node 22.
+Needs Node 22 or later.
 
 ```bash
 npm install

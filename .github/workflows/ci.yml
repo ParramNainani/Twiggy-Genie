@@ -1,8 +1,5 @@
 name: CI
-on:
-  push:
-    branches: [main]
-  pull_request:
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:
@@ -12,9 +9,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26 # what Vercel runs. A bug that Node 22 forgives once broke /mcp there
           cache: npm
       - run: npm ci
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      - name: A full order through /mcp on the production build
+        run: |
+          npm start &
+          curl -s -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 http://localhost:3000
+          npm run mcp:smoke
