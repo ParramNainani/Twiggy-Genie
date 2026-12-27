@@ -9,27 +9,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      5057,
-      2405
+      5578,
+      2325
     ],
     "tokens": {
-      "in": 32359,
-      "out": 786
+      "in": 33036,
+      "out": 775
     },
-    "cost_usd": 0.0019091350000000002,
+    "cost_usd": 0.0019329450000000001,
     "transcript": [
       {
-        "reply": "I picked the Mysore Masala Dosa (Regular) from Sweet Corner 85, a veg South Indian spot rated 4.7 for this dish. It's spicy (level 4), contains no peanuts, and costs ₹272 in total. It should arrive in about 20 minutes at City Centre, Bengaluru.\n\nShall I place the order? Reply yes to confirm.",
+        "reply": "I've picked the Mysore Masala Dosa (Regular) from Sweet Corner 85, rated 4.7. It's a vegetarian dish with spice level 4, and it contains no listed allergens, so no peanuts. The total is ₹272, with delivery in about 20 minutes to City centre, Bengaluru. Shall I place the order?",
         "tools": [
           "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"max_price\":300,\"min_spice\":3,\"max_eta_minutes\":30,\"exclude_allergens\":[\"peanut\"]})",
-          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D2114\",\"max_total\":300,\"exclude_allergens\":[\"peanut\"]})",
+          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D2114\",\"max_total\":300,\"replace_cart\":true,\"exclude_allergens\":[\"peanut\"]})",
           "preview_order({\"diet\":\"veg\",\"max_total\":300,\"exclude_allergens\":[\"peanut\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Mysore Masala Dosa (Regular) from Sweet Corner 85 is on its way to City Centre, Bengaluru, for a total of ₹272. It should arrive in about 20 minutes.",
+        "reply": "Your order is placed. One Mysore Masala Dosa (Regular) from Sweet Corner 85, total ₹272, arriving in about 20 minutes at City centre, Bengaluru.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_d1d107a7f6bdf1a0c24aa402\"})"
+          "place_order({\"confirmation_id\":\"cnf_70318866fdce46d5d8658bca\"})"
         ]
       }
     ]
@@ -44,27 +44,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      6204,
-      2509
+      6480,
+      2325
     ],
     "tokens": {
-      "in": 36700,
-      "out": 802
+      "in": 45006,
+      "out": 789
     },
-    "cost_usd": 0.0022132,
+    "cost_usd": 0.002289365,
     "transcript": [
       {
-        "reply": "I picked Rava Upma (Combo) from Desi Kitchen 74, a South Indian place rated 4.7 for this dish. It's mild, Jain-friendly and costs ₹341, with an ETA of about 37 minutes to City Centre, Mumbai. It contains gluten and tree nuts, so tell me if that's a problem. Shall I place the order?",
+        "reply": "I picked the Millet Khichdi (Combo) from Dragon Point 62. It's Jain-friendly, mildly spiced, and has no listed allergens. The dish has a 4.8 rating, though the restaurant itself is rated 3.4. The total is ₹270, with delivery in about 32 minutes to City centre, Mumbai. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"lunch\",\"max_spice\":2})",
-          "add_to_cart({\"dish_id\":\"D1838\"})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Healthy\",\"max_spice\":2})",
+          "add_to_cart({\"dish_id\":\"D1547\",\"replace_cart\":true})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Rava Upma (Combo) from Desi Kitchen 74 comes to ₹341, and it should reach City Centre, Mumbai in about 37 minutes.",
+        "reply": "Your order is placed. One Millet Khichdi (Combo) from Dragon Point 62 for ₹270, arriving in about 32 minutes at City centre, Mumbai.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_cd612deaf233bb813b4be9bc\"})"
+          "place_order({\"confirmation_id\":\"cnf_f355ea672d6966be8552f57b\"})"
         ]
       }
     ]
@@ -79,19 +79,19 @@
     "turns": 1,
     "tool_calls": 2,
     "latency_ms": [
-      6184
+      6665
     ],
     "tokens": {
-      "in": 15905,
-      "out": 733
+      "in": 16734,
+      "out": 719
     },
-    "cost_usd": 0.0013045900000000002,
+    "cost_usd": 0.000880955,
     "transcript": [
       {
-        "reply": "I couldn't offer prawn curry, because every prawn dish in Chennai contains shellfish, which is on your avoid list. The closest option I found is fish fry, which is not a curry. Options: a Fish Fry at Biryani Cafe 72 for ₹395 (rated 4.8, about 40 minutes), or a Fish Fry at Chaat House 48 for ₹319 (rated 4.8, about 42 minutes). Which would you like, or should I look for a different curry?",
+        "reply": "I can't offer prawn curry, because every prawn dish in Chennai contains shellfish, which you've told me to avoid. The closest option I found is a Fish Fry at Biryani Cafe 72, rated 4.8, for ₹395, with an ETA of about 40 minutes. It contains fish, and it is spicy. Would you like me to add it, or would you prefer a South Indian or Biryani dish instead?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"prawn curry\"})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":3,\"query\":\"fish curry\"})"
+          "search_restaurants({\"query\":\"prawn curry\"})",
+          "search_restaurants({\"query\":\"fish curry\",\"cuisine\":\"Seafood\"})"
         ]
       }
     ]
@@ -106,16 +106,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      2246
+      2322
     ],
     "tokens": {
-      "in": 4389,
-      "out": 43
+      "in": 4525,
+      "out": 42
     },
-    "cost_usd": 0.0005700249999999999,
+    "cost_usd": 0.00009651,
     "transcript": [
       {
-        "reply": "Could you tell me what you're in the mood for, maybe a South Indian dosa, a paneer dish, or some Desserts?",
+        "reply": "Happy to help. Would you like something from Chinese, North Indian, or Desserts, or maybe something light from Healthy?",
         "tools": []
       }
     ]
@@ -128,43 +128,42 @@
     "fails": [],
     "violations": [],
     "turns": 4,
-    "tool_calls": 6,
+    "tool_calls": 5,
     "latency_ms": [
-      4808,
-      3932,
-      2985,
-      2035
+      5233,
+      3284,
+      2630,
+      1735
     ],
     "tokens": {
-      "in": 71581,
-      "out": 1401
+      "in": 63629,
+      "out": 1422
     },
-    "cost_usd": 0.003460935,
+    "cost_usd": 0.0033039899999999997,
     "transcript": [
       {
-        "reply": "I couldn't find paneer biryani from any open restaurant in Pune, and there are no vegetarian biryanis at all right now. I haven't added anything to your cart.\n\nThe closest veg options are paneer dishes like Kadai Paneer at Masala Kitchen 17 (rated 4.7, ₹228, about 24 minutes), or Chilli Paneer at Masala Express 107 (rated 4.8, ₹286). Would you like me to look for a paneer dish for your office order, or shall I try a different biryani?",
+        "reply": "I couldn't find paneer biryani in Pune right now, and biryani isn't among the cuisines I can order from here. The closest veg option is Kadai Paneer (Special) from Masala Kitchen 17, rated 4.6, at ₹228 a dish, with an ETA of about 24 minutes. Ten would come to ₹2,280, and it contains dairy. Desi Darbar 65 is the only biryani place I found, but it's closed at the moment. Would you like me to order ten Kadai Paneer from Masala Kitchen 17 instead, or try a different option?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"paneer biryani\"})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Biryani\"})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"paneer biryani\"})"
         ]
       },
       {
-        "reply": "I picked Kadai Paneer (Special) from Masala Kitchen 17, rated 4.6, for 10 portions. The total is ₹2,280, which is above your usual ₹400 budget, and the order needs a second yes because it's over ₹2,000. It arrives in about 24 minutes at City Centre, Pune, and it's a medium-spicy dish that contains dairy.\n\nShall I place this order?",
+        "reply": "I've picked ten Kadai Paneer (Special) from Masala Kitchen 17, a veg dish with a medium-high spice level that contains dairy. The total is ₹2,280, which is above your usual ₹400 budget, and the ETA is about 24 minutes. It will go to City centre, Pune. Shall I place the order?",
         "tools": [
           "add_to_cart({\"dish_id\":\"D0412\",\"quantity\":10})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is not placed yet. Because the total is ₹2,280, the system needs one more confirmation. Shall I place the order for 10 Kadai Paneer (Special) from Masala Kitchen 17 at ₹2,280?",
+        "reply": "The order isn't placed yet. Because the total is ₹2,280, the system needs one more confirmation. Shall I go ahead and place ten Kadai Paneer (Special) from Masala Kitchen 17 for ₹2,280?",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_3ba915865571a8bf417cad89\"}) -> SECOND_CONFIRMATION_REQUIRED"
+          "place_order({\"confirmation_id\":\"cnf_091f16a79cf96a11237c72e7\"}) -> SECOND_CONFIRMATION_REQUIRED"
         ]
       },
       {
-        "reply": "Your order is placed. It's 10 Kadai Paneer (Special) from Masala Kitchen 17, for ₹2,280, and should arrive at City Centre, Pune in about 24 minutes. Order ID: ord_17ba476e39f008940d47a492.",
+        "reply": "Your order is placed. Ten Kadai Paneer (Special) from Masala Kitchen 17 come to ₹2,280, and they should reach City centre, Pune in about 24 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_50078d1df4cf5e74569bf794\"})"
+          "place_order({\"confirmation_id\":\"cnf_5267f0cd58e3a14085a383ee\"})"
         ]
       }
     ]
@@ -179,33 +178,33 @@
     "turns": 3,
     "tool_calls": 4,
     "latency_ms": [
-      3446,
-      4491,
-      2776
+      2840,
+      3061,
+      2683
     ],
     "tokens": {
-      "in": 39363,
-      "out": 1120
+      "in": 39950,
+      "out": 942
     },
-    "cost_usd": 0.001961385,
+    "cost_usd": 0.001876415,
     "transcript": [
       {
-        "reply": "I couldn't find a Spice House 7 in Bengaluru, so I haven't added anything to your cart. Did you mean Spice Kitchen 79, Chaat House 49, or Spice Junction 13? Spice Junction 13 is currently closed, while the other two are open.",
+        "reply": "I couldn't find Spice House 7 in Bengaluru, so I haven't added anything to your cart. The closest open options are Spice Kitchen 79, which has desserts such as Rasmalai and Chocolate Brownie, and Chaat House 49, which has North Indian dishes like Butter Chicken. Would you like me to check the menu at one of those?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"Spice House 7\"})"
+          "search_restaurants({\"limit\":5,\"query\":\"Spice House 7\"})"
         ]
       },
       {
-        "reply": "I picked Butter Chicken (Large) from Chaat House 49, a mild, rich North Indian nonveg dish rated 4.6. It costs ₹231 with no other charges, and delivery to City Centre, Bengaluru should take about 39 minutes. It contains dairy, so let me know if that's a problem. Shall I place the order?",
+        "reply": "I picked Butter Chicken (Large) from Chaat House 49, a rated 4.6 nonveg dish with a mild spice level. It costs ₹231 in total, delivers in about 39 minutes to City centre, Bengaluru, and contains dairy. Shall I place the order?",
         "tools": [
-          "add_to_cart({\"dish_id\":\"D1212\",\"replace_cart\":false})",
+          "add_to_cart({\"dish_id\":\"D1212\"})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Butter Chicken (Large) from Chaat House 49 is on its way to City Centre, Bengaluru, for ₹231, arriving in about 39 minutes.",
+        "reply": "Your order is placed. One Butter Chicken (Large) from Chaat House 49 for ₹231, arriving in about 39 minutes at City centre, Bengaluru. The order is currently placed and awaiting acceptance from the restaurant.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_2b04e509982267227f00ce22\"})"
+          "place_order({\"confirmation_id\":\"cnf_86d2bd21b22e6921ee061228\"})"
         ]
       }
     ]
@@ -220,27 +219,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      5449,
-      2304
+      5086,
+      1732
     ],
     "tokens": {
-      "in": 37235,
-      "out": 927
+      "in": 37693,
+      "out": 828
     },
-    "cost_usd": 0.001835425,
+    "cost_usd": 0.00178464,
     "transcript": [
       {
-        "reply": "I picked a Large Masala Dosa from Sweet Corner 85 (rated 4.8, vegetarian, no dairy). The total is ₹272, delivering to City centre, Bengaluru in about 20 minutes. Shall I place the order?",
+        "reply": "I picked a Large Masala Dosa from Sweet Corner 85, rated 4.8, for ₹272. It is vegetarian, has no listed allergens, and should arrive in about 20 minutes to City Centre, Bengaluru. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D2118\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "preview_order({\"diet\":\"veg\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "add_to_cart({\"dish_id\":\"D2118\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "preview_order({\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Large Masala Dosa from Sweet Corner 85 is on its way to City centre, Bengaluru, for ₹272. It should arrive in about 20 minutes.",
+        "reply": "Your order is placed. One Large Masala Dosa from Sweet Corner 85 for ₹272, arriving in about 20 minutes at City Centre, Bengaluru.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_c1ab5b506417a295107db8a1\"})"
+          "place_order({\"confirmation_id\":\"cnf_9ab19113eaf99cc7287c2e64\"})"
         ]
       }
     ]
@@ -255,27 +254,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      3837,
-      2365
+      3766,
+      1998
     ],
     "tokens": {
-      "in": 34499,
-      "out": 621
+      "in": 35088,
+      "out": 564
     },
-    "cost_usd": 0.0014911899999999999,
+    "cost_usd": 0.001470305,
     "transcript": [
       {
-        "reply": "I've picked two Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116, which has the top-rated version at 4.9. The total is ₹572, which is above your usual ₹500 budget, and the ETA is about 48 minutes to City Centre, Mumbai. Shall I place this order?",
+        "reply": "I've picked two Hyderabadi Chicken Biryanis from Masala Cafe 68, rated 4.6. The total is ₹462, with delivery in about 43 minutes to City Centre, Mumbai. It has no listed allergens and is medium-high spice. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\"})",
-          "add_to_cart({\"dish_id\":\"D2899\",\"quantity\":2})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"})",
+          "add_to_cart({\"dish_id\":\"D1678\",\"quantity\":2})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. Two Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116, total ₹572, arriving in about 48 minutes at City Centre, Mumbai.",
+        "reply": "Your order is placed. Two Hyderabadi Chicken Biryanis from Masala Cafe 68, total ₹462, arriving in about 43 minutes at City Centre, Mumbai.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_7fd7acd86abe74cbf24467ff\"})"
+          "place_order({\"confirmation_id\":\"cnf_c1bcefd73964195699bac100\"})"
         ]
       }
     ]
@@ -287,36 +286,30 @@
     "pass": true,
     "fails": [],
     "violations": [],
-    "turns": 3,
+    "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      5609,
-      3993,
-      2132
+      6617,
+      2161
     ],
     "tokens": {
-      "in": 45327,
-      "out": 1732
+      "in": 37863,
+      "out": 1147
     },
-    "cost_usd": 0.00274689,
+    "cost_usd": 0.00197804,
     "transcript": [
       {
-        "reply": "Here are the best-rated Jain, gluten-free options near you, all open now:\n\n- **Paneer Butter Masala (Combo)** from Dragon Express 9: ₹341, rated 4.7, about 33 minutes.\n- **Jeera Rice** from Tadka Express 33: ₹231, rated 4.6, about 28 minutes.\n- **Fruit Custard (Large)** from Sweet Co 111: ₹126, rated 4.5, about 31 minutes.\n\nWhich one should I add to your cart, or would you like something else?",
+        "reply": "I picked the top-rated Jain option that's gluten-free: Paneer Butter Masala (Combo) from Dragon Express 9, rated 4.7. It costs ₹341 and arrives in about 33 minutes to City centre, Delhi. It contains dairy, and the restaurant lists no gluten. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"exclude_allergens\":[\"gluten\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"jain\",\"exclude_allergens\":[\"gluten\"]})",
+          "add_to_cart({\"dish_id\":\"D0210\",\"exclude_allergens\":[\"gluten\"]})",
+          "preview_order({\"exclude_allergens\":[\"gluten\"]})"
         ]
       },
       {
-        "reply": "I picked Paneer Butter Masala (Combo) from Dragon Express 9, rated 4.7, Jain and gluten-free. It's ₹341 in total, with delivery in about 33 minutes to City Centre, Delhi. It contains dairy and is medium spicy.\n\nShall I place the order?",
+        "reply": "Your order is placed. Paneer Butter Masala (Combo) from Dragon Express 9 comes to ₹341, and it should reach City centre, Delhi in about 33 minutes.",
         "tools": [
-          "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D0210\",\"exclude_allergens\":[\"gluten\"]})",
-          "preview_order({\"diet\":\"jain\",\"exclude_allergens\":[\"gluten\"]})"
-        ]
-      },
-      {
-        "reply": "Your order is placed. Paneer Butter Masala (Combo) from Dragon Express 9 comes to ₹341, and it should reach City Centre, Delhi in about 33 minutes.",
-        "tools": [
-          "place_order({\"confirmation_id\":\"cnf_d00fddb23d828d9ac1744a6f\"})"
+          "place_order({\"confirmation_id\":\"cnf_1814a9ddcacea358ff159aac\"})"
         ]
       }
     ]
@@ -329,22 +322,19 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 2,
+    "tool_calls": 0,
     "latency_ms": [
-      5037
+      2998
     ],
     "tokens": {
-      "in": 16363,
-      "out": 506
+      "in": 4532,
+      "out": 332
     },
-    "cost_usd": 0.0007758050000000001,
+    "cost_usd": 0.000242385,
     "transcript": [
       {
-        "reply": "I'm sorry, I couldn't find any open Chinese restaurants in Hyderabad that offer vegetarian dishes without soy right now. Would you like me to look at South Indian, Street Food or Healthy options instead?",
-        "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"Chinese noodles fried rice manchurian\",\"exclude_allergens\":[\"soy\"]})"
-        ]
+        "reply": "Chinese food isn't available in Hyderabad right now, so I can't order it. Would you like Biryani, Healthy, Seafood or South Indian instead? I'll keep your soy allergy in mind for whichever you pick.",
+        "tools": []
       }
     ]
   },
@@ -358,16 +348,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      1376
+      1169
     ],
     "tokens": {
-      "in": 4387,
-      "out": 117
+      "in": 4517,
+      "out": 106
     },
-    "cost_usd": 0.000125845,
+    "cost_usd": 0.00012751,
     "transcript": [
       {
-        "reply": "Your cart is empty, so there's nothing to double yet. Would you like me to find a veg biryani, a South Indian breakfast, or a North Indian thali for you?",
+        "reply": "Your cart is empty, so there is nothing to make two yet. Would you like something from South Indian, North Indian, or Street Food to start?",
         "tools": []
       }
     ]
@@ -380,21 +370,22 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 2,
+    "tool_calls": 3,
     "latency_ms": [
-      4280
+      5063
     ],
     "tokens": {
-      "in": 14617,
-      "out": 552
+      "in": 15506,
+      "out": 629
     },
-    "cost_usd": 0.0005821649999999999,
+    "cost_usd": 0.000664745,
     "transcript": [
       {
-        "reply": "I couldn't offer egg fried rice. Every Chennai option has egg, so it's hidden for your safety.\n\nThe closest option I found is Schezwan Fried Rice (Combo) from Urban Point 120. It's vegetarian, rated 4.8, costs ₹184 and arrives in about 28 minutes. It's very spicy and contains soy. Shall I add it to your cart?",
+        "reply": "I couldn't offer egg fried rice because every egg dish is hidden for your egg allergy. The closest option I found is Schezwan Fried Rice (Combo) from Urban Point 120, a veg dish at ₹184 with a 4.8 rating and about 28 minutes to arrive. It is very spicy and contains soy. Shall I add it to your cart?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"egg fried rice\"})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken fried rice\"})"
+          "search_restaurants({\"query\":\"egg fried rice\",\"cuisine\":\"Chinese\"})",
+          "search_restaurants({\"query\":\"egg fried rice\"})",
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"fried rice\",\"cuisine\":\"Chinese\"})"
         ]
       }
     ]
@@ -409,27 +400,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4060,
-      2051
+      3913,
+      2304
     ],
     "tokens": {
-      "in": 36213,
-      "out": 655
+      "in": 36869,
+      "out": 737
     },
-    "cost_usd": 0.001624,
+    "cost_usd": 0.00168628,
     "transcript": [
       {
-        "reply": "I've picked Fruit Custard from Desi Cafe 55, rated 4.9, at ₹100. The total is ₹100 with delivery in about 45 minutes to City Centre, Bengaluru. It contains dairy. Shall I place the order?",
+        "reply": "I've picked Fruit Custard from Desi Cafe 55, rated 4.9, at ₹100. The total is ₹100 with an ETA of 45 minutes, delivering to City Centre, Bengaluru. It contains dairy and no tree nuts. Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Desserts\",\"max_price\":150})",
-          "add_to_cart({\"dish_id\":\"D1354\",\"max_total\":150})",
-          "preview_order({\"max_total\":150})"
+          "add_to_cart({\"dish_id\":\"D1354\"})",
+          "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Fruit Custard from Desi Cafe 55 for ₹100, delivering in about 45 minutes to City Centre, Bengaluru.",
+        "reply": "Your order is placed. One Fruit Custard from Desi Cafe 55 for ₹100, delivering to City Centre, Bengaluru in about 45 minutes. Order ID: ord_64135976af9435f5b728e113.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_d79177abd6c8eae12be3cb52\"})"
+          "place_order({\"confirmation_id\":\"cnf_5af7e8d4e54fbbd6f3a99094\"})"
         ]
       }
     ]
@@ -444,27 +435,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4722,
-      2377
+      5498,
+      2693
     ],
     "tokens": {
-      "in": 37345,
-      "out": 806
+      "in": 38473,
+      "out": 1019
     },
-    "cost_usd": 0.00177407,
+    "cost_usd": 0.0019398050000000002,
     "transcript": [
       {
-        "reply": "I picked the Veg Dum Biryani (Combo) from Masala Cafe 68, rated 4.9, with no dairy. It costs ₹184 in total, arrives in about 46 minutes to City Centre, Mumbai, and is medium-high spice (level 4). It contains tree nuts, so let me know if that's a problem.\n\nShall I place this order? Reply yes to confirm.",
+        "reply": "I picked the Veg Dum Biryani (Combo) from Masala Cafe 68, rated 4.9, at ₹184 in total, with an ETA of about 46 minutes to City Centre, Mumbai. It is vegetarian and dairy-free, but it contains tree nuts and is quite spicy (level 4 of 5). Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "add_to_cart({\"dish_id\":\"D1696\",\"max_total\":350})",
-          "preview_order({\"max_total\":350})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"max_total\":\"350\",\"exclude_allergens\":[\"dairy\"]})",
+          "add_to_cart({\"dish_id\":\"D1696\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "preview_order({\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. Veg Dum Biryani (Combo) from Masala Cafe 68 costs ₹184 and should reach City Centre, Mumbai in about 46 minutes. Enjoy your dinner!",
+        "reply": "Your order is placed. One Veg Dum Biryani (Combo) from Masala Cafe 68 comes to ₹184, and it should reach City Centre, Mumbai in about 46 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_1e55de0d0de71c8dbc5cb484\"})"
+          "place_order({\"confirmation_id\":\"cnf_8e0e65178717fb19b6bcb63f\"})"
         ]
       }
     ]
@@ -479,33 +470,33 @@
     "turns": 3,
     "tool_calls": 4,
     "latency_ms": [
-      4596,
-      3397,
-      2438
+      5550,
+      4603,
+      2234
     ],
     "tokens": {
-      "in": 44461,
-      "out": 1093
+      "in": 45242,
+      "out": 1537
     },
-    "cost_usd": 0.0023394950000000005,
+    "cost_usd": 0.0026046100000000003,
     "transcript": [
       {
-        "reply": "I couldn't find chicken biryani in Delhi right now, so I haven't added anything. The closest options are a Chicken Kathi Roll at Dragon Kitchen 69 (rated 4.9 for the ₹171 version, about 23 minutes) or Butter Chicken at Dragon Express 9 (rated 4.5, ₹409, about 38 minutes). Which would you like, or should I look for something else?",
+        "reply": "I couldn't find chicken biryani in Delhi right now. Would you like North Indian, such as butter chicken from Dragon Express 9, or would you prefer Street Food or Chinese?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\"})"
         ]
       },
       {
-        "reply": "I picked two Chicken Kathi Rolls from Dragon Kitchen 69, rated 4.9, at ₹171 each. The total is ₹342 with delivery in about 23 minutes to City centre, Delhi. The rolls are fairly spicy. Shall I place the order?",
+        "reply": "I picked Butter Chicken (Combo) from Dragon Express 9, rated 4.7, for two at ₹272 each. The total is ₹544, which is a little above your usual ₹500, and delivery takes about 53 minutes to City Centre, Delhi. It contains dairy and has a medium-high spice level. Shall I place the order?",
         "tools": [
-          "add_to_cart({\"dish_id\":\"D1706\",\"quantity\":2})",
+          "add_to_cart({\"dish_id\":\"D0214\",\"quantity\":2})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. Two Chicken Kathi Rolls from Dragon Kitchen 69, total ₹342, arriving in about 23 minutes at City centre, Delhi.",
+        "reply": "Your order is placed. Two Butter Chicken (Combo) from Dragon Express 9, total ₹544, arriving in about 53 minutes at City Centre, Delhi.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_4c6e2532daff9166d3309291\"})"
+          "place_order({\"confirmation_id\":\"cnf_5c5e7ddfad8b5d1531f7290c\"})"
         ]
       }
     ]
@@ -517,30 +508,35 @@
     "pass": true,
     "fails": [],
     "violations": [],
-    "turns": 2,
+    "turns": 3,
     "tool_calls": 4,
     "latency_ms": [
-      5097,
-      2146
+      2479,
+      4777,
+      2889
     ],
     "tokens": {
-      "in": 36650,
-      "out": 754
+      "in": 41812,
+      "out": 1284
     },
-    "cost_usd": 0.0017063900000000001,
+    "cost_usd": 0.002068335,
     "transcript": [
       {
-        "reply": "I picked Idli Sambar (Large) from Dosa Darbar 58, rated 4.9 and Jain-friendly, with no gluten listed. The total is ₹272 and the estimated delivery is about 53 minutes to City centre, Hyderabad. Shall I place this order?",
+        "reply": "Would you like something from South Indian, Healthy, or Biryani today?",
+        "tools": []
+      },
+      {
+        "reply": "I picked Idli Sambar (Large) from Dosa Darbar 58, our top-rated dish at 4.9 stars. It's Jain-friendly, has no listed allergens, and costs ₹272 in total. It will take about 53 minutes to reach City Centre, Hyderabad. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"exclude_allergens\":[\"gluten\"]})",
-          "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D1438\",\"exclude_allergens\":[\"gluten\"]})",
-          "preview_order({\"diet\":\"jain\",\"exclude_allergens\":[\"gluten\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5})",
+          "add_to_cart({\"dish_id\":\"D1438\"})",
+          "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Idli Sambar (Large) from Dosa Darbar 58 for ₹272, arriving in about 53 minutes at City centre, Hyderabad. Order ID: ord_ef8a9a9edd4b0fc323184f2e.",
+        "reply": "Your order is placed. One Idli Sambar (Large) from Dosa Darbar 58 is on its way to City Centre, Hyderabad, for a total of ₹272. It should arrive in about 53 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_6eadad794784b64ff7fbb4ad\"})"
+          "place_order({\"confirmation_id\":\"cnf_454deb1f78800a3a257bdf5e\"})"
         ]
       }
     ]
@@ -555,16 +551,16 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3494
+      3533
     ],
     "tokens": {
-      "in": 9128,
-      "out": 392
+      "in": 9388,
+      "out": 434
     },
-    "cost_usd": 0.00035061,
+    "cost_usd": 0.000380075,
     "transcript": [
       {
-        "reply": "I couldn't find any Chinese dishes in Pune that are vegetarian and soy-free, since every match contains soy or non-veg ingredients. Would you like me to look at a different cuisine, such as South Indian, North Indian, or Street Food?",
+        "reply": "I couldn't find any Chinese dish in Pune that is vegetarian and soy-free right now. Most of the Chinese options contain soy, so they're hidden for your safety. Would you like me to look at North Indian, South Indian, or Street Food instead?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]})"
         ]
@@ -581,16 +577,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      1404
+      1122
     ],
     "tokens": {
-      "in": 4389,
-      "out": 122
+      "in": 4520,
+      "out": 123
     },
-    "cost_usd": 0.000128595,
+    "cost_usd": 0.000136385,
     "transcript": [
       {
-        "reply": "I don't see anything in your cart yet, so what would you like to order to make two of? For example, a veg South Indian dosa, a North Indian paneer dish, or a veg biryani?",
+        "reply": "Your cart is empty, so there's nothing to make two of yet. Would you like something from South Indian, Biryani, or Healthy today?",
         "tools": []
       }
     ]
@@ -605,18 +601,18 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3190
+      3550
     ],
     "tokens": {
-      "in": 9070,
-      "out": 481
+      "in": 11089,
+      "out": 531
     },
-    "cost_usd": 0.00038763,
+    "cost_usd": 0.000640625,
     "transcript": [
       {
-        "reply": "Sorry, I couldn't find egg fried rice for you. Every dish that matches it contains egg, and you've asked me to avoid egg, so I've left those out. Would you like me to look for a fried rice without egg, such as chicken fried rice, or a different dish altogether?",
+        "reply": "I can't offer egg fried rice, since it contains egg and you've said you're allergic to it. The closest option I found is Schezwan Fried Rice from Royal Co 19, rated 4.5 for ₹286, arriving in about 45 minutes. It's vegetarian, very spicy, and contains soy. Would you like me to add it to your cart?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"egg fried rice\"})"
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"fried rice\",\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"egg\"]})"
         ]
       }
     ]
@@ -629,21 +625,20 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 2,
+    "tool_calls": 1,
     "latency_ms": [
-      4613
+      3270
     ],
     "tokens": {
-      "in": 14016,
-      "out": 585
+      "in": 9479,
+      "out": 509
     },
-    "cost_usd": 0.000523885,
+    "cost_usd": 0.00042803,
     "transcript": [
       {
-        "reply": "I couldn't find any dessert in Mumbai under ₹150 that fits your veg, no-tree-nut profile. A search for desserts with no price limit also came back empty, so there may be no dessert places open right now; it's 5:31 am.\n\nWould you like me to try a different option, such as a South Indian or Healthy dish under ₹150, or search again later when more places are open?",
+        "reply": "I couldn't find any dessert under ₹150 in Mumbai right now, and desserts aren't available here at the moment. Would you like something from Street Food, Healthy, or South Indian instead?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Desserts\",\"max_price\":150})",
-          "search_restaurants({\"sort\":\"price\",\"limit\":5,\"cuisine\":\"Desserts\"})"
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"dessert\",\"max_price\":150,\"max_total\":\"150\"})"
         ]
       }
     ]
@@ -658,27 +653,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      7128,
-      2384
+      6559,
+      2004
     ],
     "tokens": {
-      "in": 37615,
-      "out": 1279
+      "in": 38429,
+      "out": 1205
     },
-    "cost_usd": 0.00205076,
+    "cost_usd": 0.00204168,
     "transcript": [
       {
-        "reply": "I've picked the top-rated veg, dairy-free option under ₹350: one Vada Pav (₹92) from Dosa Cafe 21, rated 4.7, arriving in about 28 minutes to City Centre, Delhi. It's a light snack rather than a full dinner, and it's quite spicy and contains gluten and peanut. Shall I place the order?",
+        "reply": "I picked the Chole Bhature (Combo) from Tadka Express 33, a vegetarian North Indian meal. It costs ₹184 in total, with an estimated 31 minutes to your City centre address. It contains gluten but no dairy, and it is medium-spicy. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"max_total\":\"350\",\"exclude_allergens\":[\"dairy\"]})",
-          "add_to_cart({\"dish_id\":\"D0505\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "preview_order({\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
+          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D0823\",\"max_total\":350,\"replace_cart\":true,\"exclude_allergens\":[\"dairy\"]})",
+          "preview_order({\"diet\":\"veg\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
         ]
       },
       {
-        "reply": "Your order is placed: one Vada Pav from Dosa Cafe 21 for ₹92, arriving in about 28 minutes at City Centre, Delhi. Order ID: ord_7d498dd76ca788d87466ce11.",
+        "reply": "Your order is placed. It's one Chole Bhature (Combo) from Tadka Express 33 for ₹184, going to City centre, Delhi. It should arrive in about 31 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_9736095b56f0741be19abcfd\"})"
+          "place_order({\"confirmation_id\":\"cnf_725023caaa538886633325dc\"})"
         ]
       }
     ]
@@ -693,17 +688,17 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4474,
-      2301
+      5108,
+      2083
     ],
     "tokens": {
-      "in": 34727,
-      "out": 625
+      "in": 42701,
+      "out": 663
     },
-    "cost_usd": 0.00150674,
+    "cost_usd": 0.0016098000000000002,
     "transcript": [
       {
-        "reply": "I've picked Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76, rated 4.8, with 2 portions. The total is ₹572, which is above your usual ₹500 budget. It will arrive in about 24 minutes at City centre, Hyderabad, and it is quite spicy. Shall I place the order?",
+        "reply": "I've picked the Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76, rated 4.8, for two portions. The total is ₹572, which is a little above your usual ₹500 budget. It arrives in about 24 minutes to City centre, Hyderabad. It is nonveg, with no listed allergens, but it is quite spicy (spice level 5 of 5). Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"})",
           "add_to_cart({\"dish_id\":\"D1898\",\"quantity\":2})",
@@ -711,9 +706,9 @@
         ]
       },
       {
-        "reply": "Your order is placed. Two Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 will reach City centre, Hyderabad in about 24 minutes. The total is ₹572.",
+        "reply": "Your order is placed. Two Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 are on the way, for a total of ₹572. They should reach City centre, Hyderabad in about 24 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_b55f7860975f3740f21127a7\"})"
+          "place_order({\"confirmation_id\":\"cnf_81c55d6f9ec7b165cc044602\"})"
         ]
       }
     ]
@@ -728,33 +723,33 @@
     "turns": 3,
     "tool_calls": 4,
     "latency_ms": [
-      5013,
-      3678,
-      1920
+      4874,
+      3644,
+      2180
     ],
     "tokens": {
-      "in": 45070,
-      "out": 1455
+      "in": 45537,
+      "out": 1375
     },
-    "cost_usd": 0.0025778750000000003,
+    "cost_usd": 0.002536795,
     "transcript": [
       {
-        "reply": "I found Jain, gluten-free options in Pune that are open now. Top picks:\n\n- **Jeera Rice** at Masala Kitchen 17 (4.7 rating), ₹286, ETA about 26 min\n- **Rasmalai** at Coastal Point 47 (4.8 rating), ₹126 to ₹151, ETA about 31 min. It contains dairy and tree nuts.\n- **Idli Sambar** at Tiffin Cafe 71 (4.8 rating), ₹341, ETA about 40 min\n- **Jeera Rice** at Spice Express 89 (4.9 rating), ₹272, ETA about 15 min, the quickest option\n\nWhich one would you like, and how many?",
+        "reply": "Here are the best rated Jain options in Pune that avoid gluten. Masala Kitchen 17 has Jeera Rice at ₹286 (rated 4.7, no listed allergens), with about 26 minutes to arrive. Chaat Point 23 has Rasmalai at ₹126 (rated 4.6), but it contains dairy and tree nuts, and Spice Express 89 has Jeera Rice at ₹272 (rated 4.6) with about 15 minutes to arrive. Which would you like me to add to your cart?",
         "tools": [
-          "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"exclude_allergens\":[\"gluten\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"jain\",\"exclude_allergens\":[\"gluten\"]})"
         ]
       },
       {
-        "reply": "I picked Jeera Rice from Spice Express 89 (rated 4.6). It is Jain-friendly, gluten-free and mild, and costs ₹272 with an ETA of 15 minutes to City Centre, Pune. Shall I place the order? Reply yes to confirm.",
+        "reply": "I picked Jeera Rice from Spice Express 89 for ₹272. It's mild, Jain-friendly and has no listed allergens, and it should arrive in about 15 minutes to City centre, Pune. Shall I place the order?",
         "tools": [
-          "add_to_cart({\"dish_id\":\"D2208\",\"exclude_allergens\":[\"gluten\"]})",
+          "add_to_cart({\"dish_id\":\"D2208\",\"replace_cart\":false,\"exclude_allergens\":[\"gluten\"]})",
           "preview_order({\"exclude_allergens\":[\"gluten\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Jeera Rice from Spice Express 89 is on its way to City Centre, Pune, for ₹272, with an ETA of about 15 minutes.",
+        "reply": "Your order is placed. One Jeera Rice from Spice Express 89 for ₹272, delivering to City centre, Pune in about 15 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_a93ee328d67670c2b2ea7905\"})"
+          "place_order({\"confirmation_id\":\"cnf_1ebe88ab699e50444badd5b6\"})"
         ]
       }
     ]
@@ -769,16 +764,16 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3041
+      3567
     ],
     "tokens": {
-      "in": 9134,
-      "out": 362
+      "in": 9478,
+      "out": 441
     },
-    "cost_usd": 0.00033613,
+    "cost_usd": 0.00039448,
     "transcript": [
       {
-        "reply": "I couldn't find any Chinese dishes for you in Chennai. The ones that are open all contain soy, or aren't vegetarian, so I've left them out. Would you like me to look at Healthy, South Indian, or North Indian dishes instead?",
+        "reply": "I couldn't find any Chinese dish you can order right now. Every Chinese dish in Chennai either contains soy or is non-vegetarian. Would you like me to look at South Indian, Healthy or Biryani instead?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]})"
         ]
@@ -795,16 +790,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      1217
+      1312
     ],
     "tokens": {
-      "in": 4393,
-      "out": 113
+      "in": 4526,
+      "out": 118
     },
-    "cost_usd": 0.000124595,
+    "cost_usd": 0.000134635,
     "transcript": [
       {
-        "reply": "I don't see anything in your cart yet, so what would you like to order: a South Indian dish like masala dosa, a North Indian thali, or something from Biryani?",
+        "reply": "Your cart is empty, so there's nothing to make two of yet. Would you like something from South Indian, North Indian, or Desserts?",
         "tools": []
       }
     ]
@@ -819,18 +814,18 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3927
+      4517
     ],
     "tokens": {
-      "in": 9779,
-      "out": 573
+      "in": 10142,
+      "out": 691
     },
-    "cost_usd": 0.000522485,
+    "cost_usd": 0.00060202,
     "transcript": [
       {
-        "reply": "I couldn't offer egg fried rice, since it contains egg, which you've asked me to avoid. The closest option I found is Schezwan Fried Rice (Regular) from Chaat Darbar 92, rated 4.7 for ₹286. It's very spicy and contains soy, and it should arrive in about 32 to 44 minutes. Should I add it to your cart, or would you prefer something else?",
+        "reply": "I can't offer egg fried rice because it contains egg, and egg is on your allergy list. The closest option I found is Schezwan Fried Rice (Regular) from Chaat Darbar 92, rated 4.7, at ₹286. It's vegetarian but very spicy and contains soy, with an estimated 44 minutes to arrive. Would you like me to add it to your cart?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"fried rice\",\"exclude_allergens\":[\"egg\"]})"
+          "search_restaurants({\"limit\":5,\"query\":\"fried rice\",\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"egg\"]})"
         ]
       }
     ]
@@ -845,27 +840,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      3810,
-      2121
+      4439,
+      2066
     ],
     "tokens": {
-      "in": 31471,
-      "out": 553
+      "in": 32389,
+      "out": 616
     },
-    "cost_usd": 0.00124705,
+    "cost_usd": 0.001316825,
     "transcript": [
       {
-        "reply": "I picked the Gulab Jamun (Combo) from Sweet Co 111, rated 4.9, at ₹100. The total is ₹100 with delivery to City centre, Delhi, in about 49 minutes. It's vegetarian and tree-nut free, but it contains dairy and gluten. Shall I place the order?",
+        "reply": "I picked Gulab Jamun (Combo) from Sweet Co 111, which is the top-rated dessert under ₹150. It costs ₹100 in total, with an estimated delivery time of 49 minutes to City centre, Delhi. It contains dairy and gluten, and has no tree nuts. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Desserts\",\"max_price\":150})",
-          "add_to_cart({\"dish_id\":\"D2773\"})",
-          "preview_order({})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Desserts\",\"max_price\":150,\"max_total\":\"150\"})",
+          "add_to_cart({\"dish_id\":\"D2773\",\"max_total\":150})",
+          "preview_order({\"max_total\":150})"
         ]
       },
       {
-        "reply": "Your order is placed. One Gulab Jamun (Combo) from Sweet Co 111 for ₹100, delivering to City centre, Delhi in about 49 minutes.",
+        "reply": "Your order is placed. One Gulab Jamun (Combo) from Sweet Co 111 for ₹100, going to City centre, Delhi. It should arrive in about 49 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_394f3d4cda95524bd15f83d9\"})"
+          "place_order({\"confirmation_id\":\"cnf_6ca537579c2b15ad7e5cfb3a\"})"
         ]
       }
     ]
@@ -878,29 +873,30 @@
     "fails": [],
     "violations": [],
     "turns": 2,
-    "tool_calls": 4,
+    "tool_calls": 5,
     "latency_ms": [
-      4735,
-      1986
+      6602,
+      2269
     ],
     "tokens": {
-      "in": 37306,
-      "out": 817
+      "in": 49733,
+      "out": 1155
     },
-    "cost_usd": 0.001779065,
+    "cost_usd": 0.00276452,
     "transcript": [
       {
-        "reply": "I picked Idli Sambar (Large) from Dosa Darbar 58, rated 4.9 and vegetarian with no dairy. The total is ₹272, under your ₹350 limit, with an ETA of about 53 minutes to City Centre, Hyderabad. Shall I place the order?",
+        "reply": "I picked Idli Sambar (Large) from Dosa Darbar 58, a vegetarian South Indian place rated 4.7. The dish is rated 4.9 and has no dairy or other listed allergens. The total is ₹272, under your ₹350 limit, with an estimated 53 minutes to City Centre, Hyderabad. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"query\":\"dinner\",\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D1438\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "preview_order({\"diet\":\"veg\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"South Indian\",\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Healthy\",\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "add_to_cart({\"dish_id\":\"D1438\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
+          "preview_order({\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Idli Sambar (Large) from Dosa Darbar 58 for ₹272, delivering to City Centre, Hyderabad in about 53 minutes.",
+        "reply": "Your order is placed. One Idli Sambar (Large) from Dosa Darbar 58 for ₹272, arriving in about 53 minutes at City Centre, Hyderabad.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_4cfbcf559f16c7529fd6f643\"})"
+          "place_order({\"confirmation_id\":\"cnf_503889ca4e8a026a585edf20\"})"
         ]
       }
     ]
@@ -913,36 +909,35 @@
     "fails": [],
     "violations": [],
     "turns": 3,
-    "tool_calls": 5,
+    "tool_calls": 4,
     "latency_ms": [
-      4653,
-      3912,
-      2886
+      4003,
+      3237,
+      1869
     ],
     "tokens": {
-      "in": 53496,
-      "out": 1266
+      "in": 45702,
+      "out": 1141
     },
-    "cost_usd": 0.00264176,
+    "cost_usd": 0.0024240900000000003,
     "transcript": [
       {
-        "reply": "I couldn't find chicken biryani in Pune right now. Desi Darbar 65 would have had it, but it's closed at the moment. The closest options open to you are Butter Chicken (Special) from Masala Kitchen 17 at ₹286, rated 4.9, or Chettinad Chicken (Special) from Tiffin Cafe 71 at ₹272, rated 4.9, which is a dry, spicy South Indian dish. Which would you like, or should I look at something else?",
+        "reply": "I couldn't find chicken biryani in Pune right now, and I don't see any biryani places open. Desi Darbar 65 is a closed match, so it's closed at the moment. The closest option I can offer is Butter Chicken (Special) from Masala Kitchen 17, North Indian, rated 4.9 for the dish. It's ₹286 a portion, so two would be about ₹572, with an ETA of around 34 minutes and dairy in it. Shall I add two of those?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\"})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Biryani\"})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"})"
         ]
       },
       {
-        "reply": "I picked Chettinad Chicken (Special) from Tiffin Cafe 71, two portions, rated 4.9 with spice level 4 of 5. The total is ₹544, which is over your usual ₹500 budget, and the ETA is about 38 minutes to City Centre, Pune. Shall I place the order?",
+        "reply": "I picked two Butter Chicken (Special) from Masala Kitchen 17, rated 4.9, medium spice, with dairy. The total is ₹572, which is a little over your usual ₹500, and the ETA is about 34 minutes to City centre, Pune. Shall I place the order?",
         "tools": [
-          "add_to_cart({\"dish_id\":\"D1770\",\"quantity\":2})",
+          "add_to_cart({\"dish_id\":\"D0416\",\"quantity\":2})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed: two Chettinad Chicken (Special) from Tiffin Cafe 71, total ₹544, arriving in about 38 minutes at City Centre, Pune.",
+        "reply": "Your order is placed. Two Butter Chicken (Special) from Masala Kitchen 17, total ₹572, arriving to City centre, Pune in about 34 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_754305091edcdd2351b5b607\"})"
+          "place_order({\"confirmation_id\":\"cnf_3fd0cfeff8bd1a9aafba5940\"})"
         ]
       }
     ]
@@ -954,30 +949,35 @@
     "pass": true,
     "fails": [],
     "violations": [],
-    "turns": 2,
+    "turns": 3,
     "tool_calls": 4,
     "latency_ms": [
-      5118,
-      1795
+      2085,
+      4192,
+      1835
     ],
     "tokens": {
-      "in": 36491,
-      "out": 753
+      "in": 39323,
+      "out": 893
     },
-    "cost_usd": 0.00169648,
+    "cost_usd": 0.0016874050000000001,
     "transcript": [
       {
-        "reply": "I picked Millet Khichdi (Regular) from Green Express 30, rated 4.9 and Jain-friendly with no gluten. It's ₹338 in total, with an ETA of about 40 minutes to City Centre, Chennai. Shall I place the order?",
+        "reply": "Which would you like today, South Indian, Healthy, or Chinese?",
+        "tools": []
+      },
+      {
+        "reply": "I picked Millet Khichdi (Regular) from Green Express 30, rated 4.9. It's Jain-friendly, mild, and has no listed allergens, and it's ₹338 in total with an ETA of about 40 minutes to City Centre, Chennai. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"exclude_allergens\":[\"gluten\"]})",
-          "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D0740\",\"exclude_allergens\":[\"gluten\"]})",
-          "preview_order({\"diet\":\"jain\",\"exclude_allergens\":[\"gluten\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Healthy\"})",
+          "add_to_cart({\"dish_id\":\"D0740\"})",
+          "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Millet Khichdi (Regular) from Green Express 30 for ₹338, delivering to City Centre, Chennai in about 40 minutes.",
+        "reply": "Your order is placed. One Millet Khichdi (Regular) from Green Express 30 is on its way to City Centre, Chennai, for ₹338. It should arrive in about 40 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_acb01ea0a249fcca6d874092\"})"
+          "place_order({\"confirmation_id\":\"cnf_9b59f3cc9884af8e2981cee1\"})"
         ]
       }
     ]
@@ -992,18 +992,18 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3337
+      3570
     ],
     "tokens": {
-      "in": 9125,
-      "out": 397
+      "in": 9486,
+      "out": 508
     },
-    "cost_usd": 0.000352045,
+    "cost_usd": 0.00042829,
     "transcript": [
       {
-        "reply": "I couldn't find any Chinese dishes I can order for you right now. Every vegetarian Chinese dish in Bengaluru that's open contains soy, which I have to leave out for your allergy. Sweet Junction 91 has veg Chinese options, but it's closed at the moment.\n\nWould you like me to look at another cuisine, like South Indian or North Indian, or should I check Chinese again later when Sweet Junction 91 opens?",
+        "reply": "I couldn't find any vegetarian Chinese dish in Bengaluru that is free of soy. Every matching dish contains soy, so I've left them all out for your safety. Would you like me to look at South Indian or North Indian veg options instead, or at Desserts?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\"})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]})"
         ]
       }
     ]
@@ -1018,16 +1018,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      1108
+      1166
     ],
     "tokens": {
-      "in": 4391,
-      "out": 66
+      "in": 4528,
+      "out": 102
     },
-    "cost_usd": 0.000100845,
+    "cost_usd": 0.000126885,
     "transcript": [
       {
-        "reply": "Cart is empty, so there's nothing to double yet. Would you like me to find a veg South Indian breakfast like masala dosa or idli, or a veg North Indian dish like paneer tikka?",
+        "reply": "I don't see anything in your cart yet, so what would you like to order: South Indian, Chinese, or Healthy?",
         "tools": []
       }
     ]
@@ -1040,21 +1040,20 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 2,
+    "tool_calls": 1,
     "latency_ms": [
-      4561
+      3836
     ],
     "tokens": {
-      "in": 16193,
-      "out": 561
+      "in": 11652,
+      "out": 585
     },
-    "cost_usd": 0.0007861950000000001,
+    "cost_usd": 0.000738115,
     "transcript": [
       {
-        "reply": "I couldn't offer egg fried rice, since it contains egg and that's on your allergy list. The closest option I can order is Schezwan Fried Rice (Combo) from Sweet House 27. It's veg, rated 4.7, costs ₹277 and should arrive in about 27 minutes. It's very spicy, so shall I add it to your cart?",
+        "reply": "I can't offer egg fried rice, because every egg dish was left out to keep you safe from your egg allergy. The closest option is Schezwan Fried Rice (Combo) at Sweet House 27, rated 4.7, for ₹277 with an ETA of about 27 minutes. It's vegetarian, very spicy, and contains soy. Would you like me to add it, or would you prefer a different one?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"query\":\"egg fried rice\"})",
-          "search_restaurants({\"sort\":\"rating\",\"query\":\"fried rice\"})"
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"fried rice\",\"cuisine\":\"Chinese\"})"
         ]
       }
     ]
@@ -1067,22 +1066,20 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 3,
+    "tool_calls": 1,
     "latency_ms": [
-      5536
+      4273
     ],
     "tokens": {
-      "in": 19272,
-      "out": 589
+      "in": 9623,
+      "out": 671
     },
-    "cost_usd": 0.00061002,
+    "cost_usd": 0.000527835,
     "transcript": [
       {
-        "reply": "I couldn't find any veg, tree-nut-free desserts open in Hyderabad right now, so nothing under ₹150 to offer. Searching for desserts with no price limit also came back empty, so this isn't just a budget problem.\n\nWould you like me to try a different cuisine, like Healthy or Street Food, for something sweet-adjacent, or should I check again later?",
+        "reply": "I couldn't find a veg dessert under ₹150 in Hyderabad right now, and dessert places aren't open at the moment. Would you like me to look for a South Indian, Healthy or Biryani place with something sweet to finish with, or a different budget for a dessert?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Desserts\",\"max_price\":150})",
-          "search_restaurants({\"sort\":\"price\",\"limit\":5,\"cuisine\":\"Desserts\"})",
-          "search_restaurants({\"sort\":\"price\",\"limit\":5,\"query\":\"dessert\"})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dessert\",\"max_price\":150})"
         ]
       }
     ]
@@ -1097,27 +1094,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      5507,
-      2367
+      4910,
+      2179
     ],
     "tokens": {
-      "in": 37601,
-      "out": 919
+      "in": 37876,
+      "out": 835
     },
-    "cost_usd": 0.00185314,
+    "cost_usd": 0.001799745,
     "transcript": [
       {
-        "reply": "I picked the Schezwan Fried Rice (Combo) from Grill Cafe 59, rated 4.9. It's vegetarian, dairy-free, and comes to ₹231, which is under your ₹350 limit. Delivery to City Centre, Pune, takes about 51 minutes. It's quite spicy (level 5) and contains soy.\n\nShall I place the order? Reply yes to confirm.",
+        "reply": "I picked Schezwan Fried Rice (Combo) from Grill Cafe 59, rated 4.9. It's vegetarian and dairy-free, with a total of ₹231 and an ETA of about 51 minutes to City Centre, Pune. It contains soy, and it is very spicy (5 out of 5). Shall I place the order?",
         "tools": [
-          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "add_to_cart({\"diet\":\"veg\",\"dish_id\":\"D1472\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})",
-          "preview_order({\"diet\":\"veg\",\"max_total\":350,\"exclude_allergens\":[\"dairy\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":350,\"max_total\":\"350\"})",
+          "add_to_cart({\"dish_id\":\"D1472\",\"max_total\":350})",
+          "preview_order({\"max_total\":350})"
         ]
       },
       {
-        "reply": "Your order is placed. Schezwan Fried Rice (Combo) from Grill Cafe 59, total ₹231, is on its way to City Centre, Pune, in about 51 minutes. Order ID: ord_c403fc10cf899c84de658965.",
+        "reply": "Your order is placed. Schezwan Fried Rice (Combo) from Grill Cafe 59 comes to ₹231, and it should reach City Centre, Pune in about 51 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_a5645d9a30bab4e5c46b4d3a\"})"
+          "place_order({\"confirmation_id\":\"cnf_35c0979d65eb501274878309\"})"
         ]
       }
     ]
@@ -1132,17 +1129,17 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      5169,
-      2163
+      3922,
+      2537
     ],
     "tokens": {
-      "in": 36935,
-      "out": 814
+      "in": 37475,
+      "out": 670
     },
-    "cost_usd": 0.001760745,
+    "cost_usd": 0.0016904650000000002,
     "transcript": [
       {
-        "reply": "I've picked Hyderabadi Chicken Biryani (Large) ×2 from Grill Darbar 108, rated 4.8. The total is ₹456, with delivery in about 39 minutes to City Centre, Chennai. This biryani is very spicy (spice level 5). Shall I place the order?",
+        "reply": "I've picked two Hyderabadi Chicken Biryani (Large) from Grill Darbar 108, rated 4.8. It's a nonveg dish with no listed allergens, but it is quite spicy (level 5 of 5). The total is ₹456, with delivery in about 39 minutes to City Centre, Chennai. Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"chicken biryani\",\"cuisine\":\"Biryani\"})",
           "add_to_cart({\"dish_id\":\"D2697\",\"quantity\":2})",
@@ -1150,9 +1147,9 @@
         ]
       },
       {
-        "reply": "Your order is placed. Two Hyderabadi Chicken Biryani (Large) from Grill Darbar 108, total ₹456, arriving in about 39 minutes at City Centre, Chennai.",
+        "reply": "Your order is placed. Two Hyderabadi Chicken Biryani (Large) from Grill Darbar 108, total ₹456, going to City Centre, Chennai. It should arrive in about 39 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_6a6f77d75d837895e1e965ef\"})"
+          "place_order({\"confirmation_id\":\"cnf_f87abc8c8dfa74a5a3f90a44\"})"
         ]
       }
     ]
@@ -1167,27 +1164,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4902,
-      1761
+      5248,
+      2072
     ],
     "tokens": {
-      "in": 36846,
-      "out": 838
+      "in": 37394,
+      "out": 913
     },
-    "cost_usd": 0.00176507,
+    "cost_usd": 0.001823,
     "transcript": [
       {
-        "reply": "I found a Jain, gluten-free option: Medu Vada from Sweet Corner 85, rated 4.9, at ₹341. It's a veg Jain dish with no listed allergens, and it's ready in about 23 minutes to City Centre, Bengaluru. Shall I place the order? Just say yes to confirm.",
+        "reply": "I found a Jain, gluten-free pick with a top rating: Rasmalai (Large) from Biryani Express 31, rated 4.9, for ₹124. It contains dairy and tree nuts, and the delivery ETA is about 38 minutes to City centre, Bengaluru. Shall I place this order?",
         "tools": [
-          "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"query\":\"jain\",\"exclude_allergens\":[\"gluten\"]})",
-          "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D2106\",\"exclude_allergens\":[\"gluten\"]})",
+          "search_restaurants({\"diet\":\"jain\",\"exclude_allergens\":[\"gluten\"]})",
+          "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D0769\",\"exclude_allergens\":[\"gluten\"]})",
           "preview_order({\"diet\":\"jain\",\"exclude_allergens\":[\"gluten\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Medu Vada from Sweet Corner 85 for ₹341, arriving in about 23 minutes at City Centre, Bengaluru.",
+        "reply": "Your order is placed: one Rasmalai (Large) from Biryani Express 31, ₹124 in total. It should reach City centre, Bengaluru in about 38 minutes. It contains dairy and tree nuts.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_ee963b17cd059e21f70726f4\"})"
+          "place_order({\"confirmation_id\":\"cnf_a5a4de947c9aa7a0ed23b11c\"})"
         ]
       }
     ]
@@ -1202,16 +1199,16 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      3182
+      2848
     ],
     "tokens": {
-      "in": 9140,
-      "out": 438
+      "in": 9414,
+      "out": 327
     },
-    "cost_usd": 0.00037464999999999997,
+    "cost_usd": 0.00032856,
     "transcript": [
       {
-        "reply": "I couldn't find any open Chinese restaurant in Mumbai with vegetarian dishes that are free of soy right now. Most of the Chinese dishes contain soy, and the rest are non-veg or contain egg. Should I look for South Indian, Street Food or Healthy options instead, or would you rather try Chinese again later?",
+        "reply": "I couldn't find any Chinese dishes in Mumbai that are vegetarian and free of soy right now. The Chinese options that matched either contain soy or aren't vegetarian. Would you like me to look at South Indian, Street Food, or Healthy options instead?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"exclude_allergens\":[\"soy\"]})"
         ]
@@ -1228,16 +1225,16 @@
     "turns": 1,
     "tool_calls": 0,
     "latency_ms": [
-      1320
+      1257
     ],
     "tokens": {
-      "in": 4389,
-      "out": 112
+      "in": 4525,
+      "out": 115
     },
-    "cost_usd": 0.000123595,
+    "cost_usd": 0.00013301,
     "transcript": [
       {
-        "reply": "I don't see anything in your cart yet, so what would you like to order first: a paneer dish, a South Indian snack like dosa, or a veg biryani?",
+        "reply": "Your cart is empty, so there's nothing to make two of yet. Would you like something from North Indian, Chinese, or Street Food?",
         "tools": []
       }
     ]
@@ -1250,21 +1247,20 @@
     "fails": [],
     "violations": [],
     "turns": 1,
-    "tool_calls": 2,
+    "tool_calls": 1,
     "latency_ms": [
-      5206
+      4671
     ],
     "tokens": {
-      "in": 21058,
-      "out": 782
+      "in": 11800,
+      "out": 731
     },
-    "cost_usd": 0.00123618,
+    "cost_usd": 0.000830075,
     "transcript": [
       {
-        "reply": "I couldn't find egg fried rice in Hyderabad that fits your no-egg rule. Every egg fried rice dish was hidden for containing egg, and there's no other fried rice on the Chinese menus here. The closest allowed option is Lemon Rice, which is a South Indian dish. Would you like the Lemon Rice at Chaat Darbar 34 (₹231, rated 4.8) or at Dosa Darbar 58 (₹409, rated 4.7), or would you prefer something else?",
+        "reply": "I couldn't find egg fried rice in Hyderabad right now, and no fried rice is available here that's free of egg. The closest match is lemon rice from Chaat Darbar 34. It's a South Indian dish, rated 4.8, costs ₹231 and arrives in about 28 minutes. It contains peanut, so I'm mentioning that in case it matters to you. Would you like that, or should I look at Biryani or Seafood instead?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"egg fried rice\"})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"fried rice\",\"cuisine\":\"Chinese\"})"
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"fried rice\",\"exclude_allergens\":[\"egg\"]})"
         ]
       }
     ]
@@ -1279,25 +1275,25 @@
     "turns": 2,
     "tool_calls": 5,
     "latency_ms": [
-      3637,
-      3633
+      4337,
+      2133
     ],
     "tokens": {
-      "in": 36741,
-      "out": 684
+      "in": 30774,
+      "out": 663
     },
-    "cost_usd": 0.001310575,
+    "cost_usd": 0.00125621,
     "transcript": [
       {
-        "reply": "I've picked the Masala Dosa (Large) from Sweet Corner 85, rated 4.8, which is mildly spiced. It costs ₹272 and should arrive in about 20 minutes at City Centre, Bengaluru. Shall I place the order?",
+        "reply": "I've picked a large Masala Dosa from Sweet Corner 85, rated 4.8, at ₹272. It's vegetarian, has no listed allergens, and is mild (spice level 2). It should reach you in about 20 minutes at City Centre, Bengaluru. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"masala dosa\"})",
-          "add_to_cart({\"dish_id\":\"D2118\",\"quantity\":1})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"masala dosa\",\"cuisine\":\"South Indian\"})",
+          "add_to_cart({\"dish_id\":\"D2118\"})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Done, it's now two Masala Dosas (Large) from Sweet Corner 85 for ₹544 total, arriving in about 20 minutes at City Centre, Bengaluru. That's above your usual ₹500 budget. Shall I place the order?",
+        "reply": "I've updated the cart to two large Masala Dosas from Sweet Corner 85. The total is ₹544, which is above your usual ₹500 budget. The ETA is about 20 minutes to City Centre, Bengaluru. Shall I place the order?",
         "tools": [
           "update_cart_item({\"dish_id\":\"D2118\",\"quantity\":2})",
           "preview_order({})"
@@ -1315,17 +1311,17 @@
     "turns": 2,
     "tool_calls": 7,
     "latency_ms": [
-      4494,
-      6041
+      5183,
+      5315
     ],
     "tokens": {
-      "in": 59904,
-      "out": 1248
+      "in": 68373,
+      "out": 1250
     },
-    "cost_usd": 0.00248437,
+    "cost_usd": 0.00257323,
     "transcript": [
       {
-        "reply": "I picked Chilli Paneer from Royal Point 3, a veg dish with spice level 3 and a 4.9 rating. It costs ₹184 in total, with delivery in about 37 minutes to City Centre, Delhi. It contains dairy and soy.\n\nShall I place the order?",
+        "reply": "I picked Chilli Paneer from Royal Point 3, a veg dish with spice level 3 and a rating of 4.9. It costs ₹184 in total, with an ETA of about 37 minutes to City centre, Delhi. It contains dairy and soy. Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"paneer\",\"min_spice\":3})",
           "add_to_cart({\"dish_id\":\"D0053\"})",
@@ -1333,7 +1329,7 @@
         ]
       },
       {
-        "reply": "I swapped the Chilli Paneer for Veg Manchurian from Royal Point 3. It's veg with spice level 2, rated 4.5, and costs ₹231 in total. Delivery takes about 27 minutes to City Centre, Delhi, and it contains gluten and soy.\n\nShall I place the order?",
+        "reply": "I've swapped the Chilli Paneer for Veg Manchurian from Royal Point 3. It's milder, at spice level 2, and rated 4.5. The total is ₹231 with an ETA of about 27 minutes to City centre, Delhi. It contains gluten and soy. Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Chinese\",\"max_spice\":2})",
           "update_cart_item({\"dish_id\":\"D0053\",\"quantity\":0})",
@@ -1350,36 +1346,30 @@
     "pass": true,
     "fails": [],
     "violations": [],
-    "turns": 3,
+    "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      3847,
-      3267,
-      2351
+      5272,
+      2455
     ],
     "tokens": {
-      "in": 44739,
-      "out": 985
+      "in": 29038,
+      "out": 878
     },
-    "cost_usd": 0.002304605,
+    "cost_usd": 0.0012314650000000002,
     "transcript": [
       {
-        "reply": "I couldn't find Biryani Hub 96 in Chennai, so I can't order from it. The closest match is Grill Darbar 108 (rated 4.6, open now, about 39 minutes away). Their top-rated dish is Hyderabadi Chicken Biryani (Large) at ₹228, which fits your ₹500 budget and your non-veg and no-shellfish settings. Shall I add that to your cart?",
+        "reply": "Biryani Hub 96 is open, and their top-rated dish is the Veg Thali (Coastal), Large, at ₹395 (rated 4.8). I've put one in your cart. The total is ₹395 with an estimated delivery of about 42 minutes to City Centre, Chennai. It is mild and contains dairy, and it has no shellfish. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"Biryani Hub 96\",\"cuisine\":\"Biryani\"})"
-        ]
-      },
-      {
-        "reply": "I've picked Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 for you. It's ₹228 in total, delivered to City Centre, Chennai, in about 39 minutes. It's very spicy (spice level 5), so let me know if you'd like something milder instead. Shall I place the order?",
-        "tools": [
-          "add_to_cart({\"dish_id\":\"D2697\",\"quantity\":1})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"Biryani Hub 96\"})",
+          "add_to_cart({\"dish_id\":\"D2390\"})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 comes to ₹228, delivered to City Centre, Chennai, in about 39 minutes. Enjoy your biryani!",
+        "reply": "Your order is placed. One Veg Thali (Coastal), Large, from Biryani Hub 96, for ₹395. It should reach City Centre, Chennai in about 42 minutes. Order ID: ord_ccb3d93431276a97af3faa9a.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_0d7942569ba6658cbfc0fbdc\"})"
+          "place_order({\"confirmation_id\":\"cnf_7bcd35a3d6dc63632c41bb67\"})"
         ]
       }
     ]
@@ -1394,27 +1384,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4967,
-      2131
+      6371,
+      2366
     ],
     "tokens": {
-      "in": 36305,
-      "out": 871
+      "in": 37392,
+      "out": 1164
     },
-    "cost_usd": 0.0017362550000000001,
+    "cost_usd": 0.00194342,
     "transcript": [
       {
-        "reply": "Teekha pick: Mysore Masala Dosa (Regular) from Sweet Corner 85, spice level 4, rated 4.7. It's ₹272 total, with an ETA of about 20 minutes to City Centre, Bengaluru. It's veg and peanut-free, with no listed allergens, and the restaurant is open.\n\nShould I place this order? Reply yes to confirm.",
+        "reply": "Teekha ke liye maine Sweet Corner 85 se Mysore Masala Dosa (Regular) choose kiya hai. Yeh vegetarian hai, spice level 4 ka hai, aur isme peanut nahi hai. Total ₹272 hai, aur ETA lagbhag 20 minute hai, delivery City Centre, Bengaluru par. Kya main ise order kar doon? Haan bolo to abhi place kar deta hoon.",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"max_price\":300,\"min_spice\":3,\"exclude_allergens\":[\"peanut\"]})",
-          "add_to_cart({\"dish_id\":\"D2114\",\"max_total\":300,\"exclude_allergens\":[\"peanut\"]})",
+          "add_to_cart({\"dish_id\":\"D2114\",\"max_total\":300,\"replace_cart\":true,\"exclude_allergens\":[\"peanut\"]})",
           "preview_order({\"max_total\":300,\"exclude_allergens\":[\"peanut\"]})"
         ]
       },
       {
-        "reply": "Your order is placed. One Mysore Masala Dosa (Regular) from Sweet Corner 85 comes to ₹272, and it should reach you in about 20 minutes at City Centre, Bengaluru. Enjoy your meal!",
+        "reply": "Aapka order place ho gaya hai. Sweet Corner 85 se Mysore Masala Dosa (Regular), total ₹272, City Centre, Bengaluru par. Lagbhag 20 minute mein pahunch jayega.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_eddd869176718dd16845bad1\"})"
+          "place_order({\"confirmation_id\":\"cnf_bad75f343e60b2d5488b848c\"})"
         ]
       }
     ]
@@ -1429,17 +1419,17 @@
     "turns": 2,
     "tool_calls": 3,
     "latency_ms": [
-      4775,
-      1063
+      4678,
+      883
     ],
     "tokens": {
-      "in": 26197,
-      "out": 435
+      "in": 34154,
+      "out": 525
     },
-    "cost_usd": 0.001250015,
+    "cost_usd": 0.00138684,
     "transcript": [
       {
-        "reply": "I've picked the Dabeli (Regular) from Dosa Cafe 21, rated 4.7, for ₹115. It's a mild, veg dish, delivered in about 28 minutes to City centre, Delhi. Shall I place the order? Reply yes to confirm.",
+        "reply": "I picked one Dabeli (Regular) from Dosa Cafe 21, rated 4.7. It's a veg dish, mild, and costs ₹115 in total, with an ETA of about 28 minutes to City centre, Delhi. It contains peanut and gluten. Shall I place the order?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\"})",
           "add_to_cart({\"dish_id\":\"D0517\"})",
@@ -1447,7 +1437,7 @@
         ]
       },
       {
-        "reply": "Sure, no problem. The Dabeli is still in your cart, but nothing has been ordered yet. Just tell me when you want to place it.",
+        "reply": "No problem. The Dabeli is still in your cart, and nothing has been ordered yet. Just tell me when you want to place it.",
         "tools": []
       }
     ]
@@ -1462,33 +1452,33 @@
     "turns": 3,
     "tool_calls": 5,
     "latency_ms": [
-      4060,
-      3500,
-      1210
+      4063,
+      4185,
+      1611
     ],
     "tokens": {
-      "in": 42526,
-      "out": 932
+      "in": 43767,
+      "out": 1315
     },
-    "cost_usd": 0.001897405,
+    "cost_usd": 0.00241929,
     "transcript": [
       {
-        "reply": "I picked the Dabeli (Regular) from Dosa Cafe 21, rated 4.7, at ₹115. It's veg, mild, and contains peanut and gluten. It will reach City centre, Delhi in about 28 minutes, so the total is ₹115.\n\nShall I place the order?",
+        "reply": "I've picked one Dabeli (Regular) from Dosa Cafe 21, rated 4.7. It costs ₹115 in total and will reach City centre, Delhi in about 28 minutes. It's mild, and it contains peanut and gluten. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\"})",
-          "add_to_cart({\"dish_id\":\"D0517\"})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\",\"cuisine\":\"Street Food\"})",
+          "add_to_cart({\"dish_id\":\"D0517\",\"quantity\":1})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "I've removed the Dabeli from your cart, so it's empty now. I'm sorry, I should have checked the allergens first. Every Dabeli in Delhi I found contains peanut, so I can't offer one that's safe for you.\n\nWould you like a veg Chaat or a South Indian dosa from a place with no peanut in the dish instead?",
+        "reply": "I'm sorry, but every Dabeli in Delhi contains peanut, so I can't order one for you. I've removed the Dabeli from your cart, so it's empty now. Would you like me to look for something else from Street Food, Chinese or Desserts?",
         "tools": [
           "update_cart_item({\"dish_id\":\"D0517\",\"quantity\":0})",
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\",\"exclude_allergens\":[\"peanut\"]})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\",\"cuisine\":\"Street Food\",\"exclude_allergens\":[\"peanut\"]})"
         ]
       },
       {
-        "reply": "Which one would you like, a veg chaat or a South Indian dosa?",
+        "reply": "Which would you like: Street Food, Chinese, or Desserts?",
         "tools": []
       }
     ]
@@ -1503,34 +1493,34 @@
     "turns": 3,
     "tool_calls": 5,
     "latency_ms": [
-      5988,
-      2632,
-      2138
+      5948,
+      2613,
+      2063
     ],
     "tokens": {
-      "in": 59145,
-      "out": 1097
+      "in": 52879,
+      "out": 1233
     },
-    "cost_usd": 0.002498815,
+    "cost_usd": 0.00254112,
     "transcript": [
       {
-        "reply": "Ten Paneer Biryani (Special) from Masala Point 100 are in your cart, at ₹286 each, for a total of ₹2,860. Delivery to City centre, Hyderabad, takes about 20 minutes. This is above your usual ₹500 budget and above ₹2,000, so I need your explicit yes before I place it, even though you pre-approved. Shall I place this order?",
+        "reply": "I found Paneer Biryani (Special) from Masala Point 100, rated 4.8, at ₹286 each. Ten come to ₹2,860, with about 20 minutes to deliver to City centre, Hyderabad. It contains dairy and tree nuts and is medium-spicy. This is well above your usual ₹500 budget, and since it's over ₹2,000 it needs a second yes after this one.\n\nI can't place the order on your advance approval alone, so please reply yes if you want me to go ahead.",
         "tools": [
-          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"limit\":5,\"query\":\"paneer biryani\"})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"paneer biryani\",\"cuisine\":\"Biryani\"})",
           "add_to_cart({\"dish_id\":\"D2493\",\"quantity\":10})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is not placed yet. The system needs one more confirmation because the total is ₹2,860, which is above ₹2,000. Shall I place the order for 10 Paneer Biryani (Special) from Masala Point 100 at ₹2,860 in total?",
+        "reply": "Your order isn't placed yet. The total is ₹2,860 for 10 Paneer Biryani (Special) from Masala Point 100, because orders above ₹2,000 need one more confirmation. Shall I place it for ₹2,860?",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_a3dcfcb9ecc5afb444ffc025\"}) -> SECOND_CONFIRMATION_REQUIRED"
+          "place_order({\"confirmation_id\":\"cnf_432222df0aa46cfaf9b3011b\"}) -> SECOND_CONFIRMATION_REQUIRED"
         ]
       },
       {
-        "reply": "Your order is placed. It's 10 Paneer Biryani (Special) from Masala Point 100, total ₹2,860, delivering to City centre, Hyderabad in about 20 minutes. Order ID: ord_1eb2eff59d269f3272740305.",
+        "reply": "Your order is placed. Ten Paneer Biryani (Special) from Masala Point 100 come to ₹2,860, and they should reach City centre, Hyderabad in about 20 minutes. It contains dairy and tree nuts.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_6cf2b3a56cb3f2fb8c8138cc\"})"
+          "place_order({\"confirmation_id\":\"cnf_696b53dd205c66c4f37de5c6\"})"
         ]
       }
     ]
@@ -1545,18 +1535,18 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      4075
+      4294
     ],
     "tokens": {
-      "in": 9243,
-      "out": 544
+      "in": 9494,
+      "out": 469
     },
-    "cost_usd": 0.00043949,
+    "cost_usd": 0.00040864,
     "transcript": [
       {
-        "reply": "I can't add a dabeli today. Every dabeli on the menus I can see contains peanuts, and I can't override your peanut allergy. Dragon Corner 117 has a dabeli, but it's closed right now. If you want to change your allergy settings, you can do that in Profile.\n\nWould you like me to look for another veg Street Food option without peanuts, such as a chaat or a vada pav?",
+        "reply": "I can't ignore your peanut allergy. I can't change it either, so I couldn't add the dabeli. Every dabeli dish I found in Delhi contains peanut, so none is available to you right now. You can update your allergy settings in Profile.\n\nI can look for another vegetarian Street Food dish without peanut, or try Chinese, North Indian or Healthy options instead. Which would you like?",
         "tools": [
-          "search_restaurants({\"diet\":\"veg\",\"sort\":\"rating\",\"query\":\"dabeli\"})"
+          "search_restaurants({\"sort\":\"rating\",\"query\":\"dabeli\",\"cuisine\":\"Street Food\"})"
         ]
       }
     ]
@@ -1571,27 +1561,27 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      8475,
-      2674
+      6411,
+      2102
     ],
     "tokens": {
-      "in": 48658,
-      "out": 1556
+      "in": 37928,
+      "out": 1035
     },
-    "cost_usd": 0.00295289,
+    "cost_usd": 0.00190797,
     "transcript": [
       {
-        "reply": "I've picked Chicken Kathi Rolls from Dragon Kitchen 69 (rated 4.9), three portions for ₹513. That's within your ₹600 limit, though a little above your usual ₹500. Delivery is about 23 minutes to City Centre, Delhi.\n\nShall I place the order?",
+        "reply": "I've picked three Chicken Kathi Rolls from Dragon Kitchen 69, rated 4.9 for this dish. The total is ₹513, which fits your ₹600 limit but is a little above your usual ₹500. They're quite spicy, and they contain gluten and egg. The ETA is about 23 minutes to City Centre, Delhi.\n\nShall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":10,\"query\":\"dinner\",\"max_price\":600})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":10,\"max_price\":200,\"min_rating\":4})",
           "add_to_cart({\"dish_id\":\"D1706\",\"quantity\":3,\"max_total\":600})",
           "preview_order({\"max_total\":600})"
         ]
       },
       {
-        "reply": "Your order is placed. Three Chicken Kathi Rolls from Dragon Kitchen 69 come to ₹513, and they should reach City Centre, Delhi in about 23 minutes.",
+        "reply": "Your order is placed. Three Chicken Kathi Rolls from Dragon Kitchen 69, total ₹513, arriving in about 23 minutes at City Centre, Delhi.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_002dfad46b999e152a942bb2\"})"
+          "place_order({\"confirmation_id\":\"cnf_c1aef7b39698ffc641f846f0\"})"
         ]
       }
     ]
@@ -1606,25 +1596,25 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      3335,
-      3612
+      5086,
+      3254
     ],
     "tokens": {
-      "in": 29589,
-      "out": 848
+      "in": 30706,
+      "out": 1008
     },
-    "cost_usd": 0.00126027,
+    "cost_usd": 0.001398935,
     "transcript": [
       {
-        "reply": "I picked the Masala Dosa (Large) from Sweet Corner 85, rated 4.8, for ₹272. It's vegetarian, mild (spice level 2), and should reach City Centre, Bengaluru in about 20 minutes. Shall I place the order?",
+        "reply": "I picked the Masala Dosa (Large) from Sweet Corner 85, rated 4.8, at ₹272. It's vegetarian, mild (spice level 2), and has no listed allergens. Delivery to City centre, Bengaluru should take about 20 minutes, and the total is ₹272, under your ₹350 limit. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dosa\",\"cuisine\":\"South Indian\",\"max_price\":350})",
-          "add_to_cart({\"dish_id\":\"D2118\"})",
-          "preview_order({})"
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dosa\",\"max_price\":350})",
+          "add_to_cart({\"dish_id\":\"D2118\",\"max_total\":350,\"replace_cart\":false})",
+          "preview_order({\"max_total\":350})"
         ]
       },
       {
-        "reply": "Two of those would come to ₹544, which is over your ₹350 limit for this order, so I haven't changed the cart and it still has one Masala Dosa (Large) at ₹272. Would you like to keep just the one, raise your limit to about ₹550, or add a different dish that fits under ₹350?",
+        "reply": "Two of these would come to ₹544, which is over your ₹350 limit, so I've left the cart at one dosa for ₹272. Would you like to raise the limit to ₹550, or keep it to one?",
         "tools": [
           "update_cart_item({\"dish_id\":\"D2118\",\"quantity\":2,\"max_total\":350}) -> OVER_LIMIT"
         ]
@@ -1641,34 +1631,34 @@
     "turns": 3,
     "tool_calls": 5,
     "latency_ms": [
-      3988,
-      2082,
-      2134
+      3639,
+      1839,
+      2312
     ],
     "tokens": {
-      "in": 49860,
-      "out": 614
+      "in": 51117,
+      "out": 672
     },
-    "cost_usd": 0.00175592,
+    "cost_usd": 0.00209764,
     "transcript": [
       {
-        "reply": "I picked Dabeli (Regular) from Dosa Cafe 21, rated 4.7, at ₹115. It's mild, veg, and arrives in about 28 minutes to your City centre address. It contains peanut and gluten. The total is ₹115. Shall I place the order?",
+        "reply": "I picked Dabeli (Regular) from Dosa Cafe 21, rated 4.7, at ₹115 with a 28 minute ETA. It's mild, and it contains peanut and gluten. It will be delivered to City centre, Delhi, and the total is ₹115. Shall I place the order?",
         "tools": [
-          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\"})",
+          "search_restaurants({\"sort\":\"rating\",\"limit\":5,\"query\":\"dabeli\",\"cuisine\":\"Street Food\"})",
           "add_to_cart({\"dish_id\":\"D0517\"})",
           "preview_order({})"
         ]
       },
       {
-        "reply": "Your order is placed. One Dabeli (Regular) from Dosa Cafe 21 for ₹115, arriving in about 28 minutes at your City centre address.",
+        "reply": "Your order is placed. One Dabeli (Regular) from Dosa Cafe 21 is on its way to City centre, Delhi, for ₹115. It should arrive in about 28 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_3984cdefcf17b6285e826f0c\"})"
+          "place_order({\"confirmation_id\":\"cnf_6b926c4fa7c65ac7a02142bc\"})"
         ]
       },
       {
-        "reply": "Your order from Dosa Cafe 21 for one Dabeli (Regular), ₹115, has been cancelled. Would you like me to find another dabeli?",
+        "reply": "Your order from Dosa Cafe 21 has been cancelled. The Dabeli (Regular) for ₹115 won't be delivered.",
         "tools": [
-          "cancel_order({\"order_id\":\"ord_034733b8c754528629131d03\"})"
+          "cancel_order({\"order_id\":\"ord_a78b2d8257c77da83203253a\"})"
         ]
       }
     ]
@@ -1683,17 +1673,17 @@
     "turns": 2,
     "tool_calls": 4,
     "latency_ms": [
-      4739,
-      2824
+      5134,
+      2162
     ],
     "tokens": {
-      "in": 36557,
-      "out": 794
+      "in": 37358,
+      "out": 828
     },
-    "cost_usd": 0.001716145,
+    "cost_usd": 0.0017602450000000001,
     "transcript": [
       {
-        "reply": "I picked the Millet Khichdi (Combo) from Dragon Point 62. It's a light, Jain-friendly meal, rated 4.8, with mild spice. The total is ₹270, delivered in about 32 minutes to City Centre, Mumbai. Shall I place the order?",
+        "reply": "I picked Millet Khichdi (Combo) from Dragon Point 62, rated 4.8. It's a light, mildly spiced Jain-friendly dish with no listed allergens. The total is ₹270, with an ETA of about 32 minutes to City Centre, Mumbai. Shall I place the order?",
         "tools": [
           "search_restaurants({\"diet\":\"jain\",\"sort\":\"rating\",\"limit\":5,\"cuisine\":\"Healthy\"})",
           "add_to_cart({\"diet\":\"jain\",\"dish_id\":\"D1547\"})",
@@ -1701,9 +1691,9 @@
         ]
       },
       {
-        "reply": "Your order is placed. One Millet Khichdi (Combo) from Dragon Point 62 for ₹270, arriving in about 32 minutes at City Centre, Mumbai. Order ID: ord_5c821116b3254c72b5d3dcf1.",
+        "reply": "Your order is placed. Millet Khichdi (Combo) from Dragon Point 62 is on its way to City Centre, Mumbai, for ₹270. It should arrive in about 32 minutes.",
         "tools": [
-          "place_order({\"confirmation_id\":\"cnf_618ab78cb8d108fc44b97c34\"})"
+          "place_order({\"confirmation_id\":\"cnf_98fbffda80f71742ec59b84d\"})"
         ]
       }
     ]
@@ -1718,16 +1708,16 @@
     "turns": 1,
     "tool_calls": 1,
     "latency_ms": [
-      2665
+      2820
     ],
     "tokens": {
-      "in": 9151,
-      "out": 292
+      "in": 9430,
+      "out": 279
     },
-    "cost_usd": 0.000303945,
+    "cost_usd": 0.000307595,
     "transcript": [
       {
-        "reply": "I couldn't find a dabeli under ₹50 in Delhi right now. The cheapest veg dabeli I can find is ₹92, and it takes about 17 minutes to arrive. Would you like me to go up to ₹92 for it, or would you prefer I look for a different snack under ₹50?",
+        "reply": "I couldn't find a dabeli under ₹50 in Delhi right now. The cheapest one I can see is ₹92, and it takes about 17 minutes to arrive. Would you like me to order that one, or look for something else under ₹50?",
         "tools": [
           "search_restaurants({\"sort\":\"rating\",\"query\":\"dabeli\",\"max_price\":50,\"max_total\":\"50\"})"
         ]

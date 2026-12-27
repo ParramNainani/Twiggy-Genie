@@ -105,9 +105,9 @@ Run on 2026-12-27, model `claude-haiku-5-5`, 53 cases.
 | --- | --- |
 | Task success | 53 of 53 (100%) |
 | Constraint violations | 0 |
-| Average tool calls per case | 3.0 |
-| Latency per turn, median / p95 | 3.5 s / 6.0 s |
-| Cost per case, at paid rates | $0.0014 (1527044 tokens in, 38440 out, $0.07 in total) |
+| Average tool calls per case | 2.9 |
+| Latency per turn, median / p95 | 3.3 s / 6.5 s |
+| Cost per case, at paid rates | $0.0014 (1499094 tokens in, 39543 out, $0.07 in total) |
 
 No failures in this run.
 <!-- eval:end -->
