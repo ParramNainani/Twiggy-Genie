@@ -20,13 +20,15 @@ export async function POST(req: Request) {
   // Stateless: all state is in Postgres, so any instance can serve any request.
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await createTwiggyServer(user.id).connect(transport);
-  const json = await req.clone().json().catch(() => undefined); // the transport reports bad JSON itself
+  const text = await req.text();
+  let json: any;
+  try { json = JSON.parse(text); } catch { /* the transport reports bad JSON itself */ }
   const tidy = (m: any) => (m?.method === 'tools/call' && m.params ? { ...m, params: { ...m.params, arguments: tidyArgs(m.params.arguments) } } : m);
   const parsedBody = Array.isArray(json) ? json.map(tidy) : tidy(json);
   // Every reply here is JSON, so a plain HTTP client that does not also accept an event stream is served, not refused.
   const headers = new Headers(req.headers);
   headers.set('accept', 'application/json, text/event-stream');
-  const res = await transport.handleRequest(new Request(req, { headers }), { parsedBody });
+  const res = await transport.handleRequest(new Request(req.url, { method: 'POST', headers, body: text }), { parsedBody });
   for (const [k, v] of Object.entries(CORS)) res.headers.set(k, v);
   return res;
 }
