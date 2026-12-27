@@ -31,6 +31,16 @@ npm run mcp:smoke        # a full order through /mcp with the official SDK clien
 npm run eval             # the intents, end to end (the app must be running with a model key)
 ```
 
+## Test logins
+
+| Email | Password | Profile |
+| --- | --- | --- |
+| `veg@demo.twiggy.example` | `twiggy-demo-2026` | Vegetarian, allergic to peanuts, Bengaluru |
+| `nonveg@demo.twiggy.example` | `twiggy-demo-2026` | Eats everything, Delhi |
+
+They work on the live site and in a local copy. Everyone shares them, so the cart, chat or profile may hold what someone else left.
+**New chat** clears the chat, and signing up gives you an account of your own.
+
 ## Get a test token
 
 ```bash
@@ -73,6 +83,22 @@ claude mcp add --transport http twiggy https://twiggy-genie-mauve-beta.vercel.ap
   "args": ["-y", "mcp-remote", "https://twiggy-genie-mauve-beta.vercel.app/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
   "env": { "TWIGGY_AUTH": "Bearer twg_..." } } } }
 ```
+
+## Feature status
+
+| | Feature | Status |
+| --- | --- | --- |
+| M1 | Auth and profile | Done |
+| M2 | Commerce API, order lifecycle | Done |
+| M3 | MCP server | Done. Orders placed on the live `/mcp` from Claude Code and with the official SDK client, and tools called from MCP Inspector. The Cursor and Claude Desktop steps above are not tested |
+| M4 | Genie: multi-turn, clarifying question, preview before every order | Done. One open miss, case 36 under [Evals](#evals) |
+| M5 | Guardrails in code | Done |
+| M6 | Evals | Done, all 40 sample intents and 14 harder ones |
+| G1 | Streaming replies with a tool trace | Done |
+| G2 | Preference memory from past orders | Done, "my usual" |
+| G3 | Live order tracking in the chat (SSE) | Done |
+| Bonus | Hinglish, group orders, time of day and weather | Done |
+| Bonus | Voice | Built with the browser's speech engine. Speaking into a real microphone is not tested |
 
 ## Tools
 
