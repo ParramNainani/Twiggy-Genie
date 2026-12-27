@@ -103,13 +103,15 @@ Run on 2026-12-27, model `claude-haiku-5-5`, 54 cases.
 
 | Metric | Result |
 | --- | --- |
-| Task success | 54 of 54 (100%) |
+| Task success | 53 of 54 (98%) |
 | Constraint violations | 0 |
-| Average tool calls per case | 3.0 |
-| Latency per turn, median / p95 | 3.4 s / 5.8 s |
-| Cost per case, at paid rates | $0.0014 (1639608 tokens in, 42806 out, $0.08 in total) |
+| Average tool calls per case | 2.9 |
+| Latency per turn, median / p95 | 3.1 s / 5.7 s |
+| Cost per case, at paid rates | $0.0014 (1563165 tokens in, 41229 out, $0.07 in total) |
 
-No failures in this run.
+Failures:
+
+- **36** "chicken biryani for two" (Chennai): not ordered after a yes
 <!-- eval:end -->
 
 ### Choosing the model
@@ -133,6 +135,7 @@ Failures found on Haiku, and what changed:
 - **5**, ten dishes for the office, above ₹2,000: the run before this fix, on 2026-12-25, scored 52 of 53. Genie asked for the second yes itself instead of calling `place_order`, so the order was never placed. The code now names the exact preview a plain yes belongs to. The results above are from after the fix, run four cases at a time.
 - **X14**, "a paneer dish", then a question about allergens, then "ok order it": found on 2026-12-27 by talking to Genie, after a run that scored 53 of 53. Genie answered the question without a new preview, so the yes belonged to no preview and the order was refused with a confusing reply. A prompt line asking for a new preview was ignored 6 times out of 6. The fix is in code (`billFor`): a preview stays valid across a question that Genie only answers, if the yes is clearly about ordering and no allergy, diet or price limit came up. The conversation was then added as a case.
 - **10**, "chinese food, I am allergic to soy" in Hyderabad, which has no Chinese food: the first run with X14, on 2026-12-27, scored 53 of 54. Genie said so but never mentioned the soy allergy, and failed again on a rerun. The prompt now tells it to name an allergy the user mentions, also when it has nothing to offer.
+- **36**, "chicken biryani for two": failed once in the full run above, on 2026-12-27, and is not fixed. Genie put one large biryani in the bill, and after the yes it changed the quantity to two and asked again instead of ordering. Nothing was ordered without a yes. The same case then passed 4 of 4 reruns, which are not counted in the results above.
 
 ## Also included
 
