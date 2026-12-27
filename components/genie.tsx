@@ -52,6 +52,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
 
   const refresh = useCallback(() => { api<Cart>('/api/cart').then(setCart, () => {}); }, []);
   const send = useCallback((text: string) => { if (text.trim()) { void sendMessage({ text }); setDraft(''); } }, [sendMessage]);
+  const review = () => send('Show me the bill for this cart');
   const voice = useVoice(send);
 
   useEffect(() => { api('/api/orders').then((r) => setReturning(r.orders.length > 0), () => {}); }, []);
@@ -106,7 +107,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
                   <div key={part.toolCallId}>
                     <Trace part={part} />
                     {ok && part.toolName === 'preview_order' && (
-                      <PreviewCard cart={out.cart} warnings={out.warnings} active={m === last && !busy} onYes={() => send('Yes, place the order')} />
+                      <PreviewCard cart={out.cart} warnings={out.warnings} active={m === last && !busy} changed={!!cart && cart.total !== out.cart.total} onYes={() => send('Yes, place the order')} onReview={review} />
                     )}
                     {out?.error?.code === 'SECOND_CONFIRMATION_REQUIRED' && m === last && !busy && (
                       <button className="primary" onClick={() => send('Yes, place the order')}>Yes, place this {rupees(out.error.total)} order</button>
@@ -123,7 +124,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
         </div>
 
         <form className="composer" onSubmit={(e) => { e.preventDefault(); if (!busy) send(draft); }}>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="Tell Genie what you want to eat" aria-label="Message" autoComplete="off" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="What are you craving?" aria-label="Message" autoComplete="off" />
           {voice.supported && (
             <button type="button" className={voice.listening ? 'mic on' : 'mic'} onClick={() => voice.listen(lang)} disabled={busy}>{voice.listening ? 'Stop' : 'Speak'}</button>
           )}
@@ -136,7 +137,7 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
         </form>
       </main>
 
-      <CartPanel cart={cart} onCart={setCart} onCheckout={() => send('Show me the preview for this cart')} busy={busy} />
+      <CartPanel cart={cart} onCart={setCart} onCheckout={review} busy={busy} />
 
       {dialog === 'profile' && <ProfileDialog user={user} onUser={onUser} onClose={() => setDialog(null)} />}
       {dialog === 'orders' && <OrdersDialog onAgain={(t) => { if (!busy) send(t); }} onClose={() => setDialog(null)} />}

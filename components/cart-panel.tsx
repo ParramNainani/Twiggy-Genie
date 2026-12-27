@@ -43,7 +43,7 @@ export function CartPanel({ cart, onCart, onCheckout, busy }: { cart: Cart | nul
           <>
             <dl>
               <div className="total"><dt>Total</dt><dd>{rupees(cart.total)}</dd></div>
-              <div><dt>Arrives in about</dt><dd>{cart.eta_minutes} min</dd></div>
+              {cart.eta_minutes !== null && <div><dt>Arrives in about</dt><dd>{cart.eta_minutes} min</dd></div>}
               <div><dt>To</dt><dd>{cart.delivery_address}</dd></div>
             </dl>
             {cart.over_budget && <p className="warn">Above your usual budget.</p>}

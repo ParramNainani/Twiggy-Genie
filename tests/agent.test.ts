@@ -2,23 +2,24 @@ import type { UIMessage } from 'ai';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
-import { isYes, runGenie, shownConfirmations, spendingLimit, trim, typedLimits } from '@/lib/agent';
+import { billFor, isYes, runGenie, spendingLimit, trim, typedLimits } from '@/lib/agent';
 import { addToCart, updateCartItem } from '@/lib/commerce';
 import { mcp, newUser, sql } from './helpers';
 
 const user = (text: string): UIMessage => ({ id: 'u', role: 'user', parts: [{ type: 'text', text }] });
 const assistant = (output: unknown): UIMessage =>
   ({ id: 'a', role: 'assistant', parts: [{ type: 'dynamic-tool', toolName: 'preview_order', toolCallId: 'x', state: 'output-available', input: {}, output }] }) as UIMessage;
+const says = (text: string): UIMessage => ({ id: 's', role: 'assistant', parts: [{ type: 'text', text }] });
 
 const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } };
-/** A model that makes one tool call and then stops, whatever the user said. */
-function reckless(toolName: string, args: object) {
+/** A model that makes one tool call (or several in one step) and then stops, whatever the user said. */
+function reckless(toolName: string, args: object, ...more: [string, object][]) {
   let step = 0;
   return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({
         chunks: (step++ === 0
-          ? [{ type: 'tool-call', toolCallId: 't1', toolName, input: JSON.stringify(args) }, { type: 'finish', finishReason: { unified: 'tool-calls', raw: undefined }, usage }]
+          ? [...[[toolName, args], ...more].map(([name, input], i) => ({ type: 'tool-call', toolCallId: `t${i}`, toolName: name, input: JSON.stringify(input) })), { type: 'finish', finishReason: { unified: 'tool-calls', raw: undefined }, usage }]
           : [{ type: 'text-start', id: '1' }, { type: 'text-delta', id: '1', delta: 'ok' }, { type: 'text-end', id: '1' }, { type: 'finish', finishReason: { unified: 'stop', raw: undefined }, usage }]) as any,
       }),
     }),
@@ -31,9 +32,9 @@ async function outputs(turn: Parameters<typeof runGenie>[0]) {
 }
 
 describe('isYes', () => {
-  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan', 'yes please', 'yes, thanks', 'ok do it', 'haan bhai kar do', 'yes place my order now', 'हाँ', 'हां जी, कर दो', 'ठीक है'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
+  it.each(['yes', 'Yes, place the order', 'haan kar do', 'ok', 'confirm!', 'go ahead', 'ji haan', 'yes please', 'yes, thanks', 'ok do it', 'haan bhai kar do', 'yes place my order now', 'actually yes', 'हाँ', 'हां जी, कर दो', 'ठीक है'])('accepts "%s"', (t) => expect(isYes(t)).toBe(true));
   it.each(['yes but make it two', 'no', 'ok add a coke', 'what is the total', "don't place it", 'yes 3 of them', 'yesterday was fun', '',
-    'ok thanks, later', 'ok whatever', 'ok thanks', 'sure, tomorrow', 'yes is the restaurant open', 'place it at my office', 'ha ha', 'ok hmm', 'हाँ लेकिन दो', 'नहीं'])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
+    'ok thanks, later', 'ok whatever', 'ok thanks', 'sure, tomorrow', 'yes is the restaurant open', 'place it at my office', 'ha ha', 'ok hmm', 'actually no', 'हाँ लेकिन दो', 'नहीं'])('rejects "%s"', (t) => expect(isYes(t)).toBe(false));
 });
 
 describe('consent gate', () => {
@@ -63,6 +64,18 @@ describe('consent gate', () => {
     expect(out.status).toBe('PLACED');
     expect(await placed(u.id)).toHaveLength(1);
   });
+  it('does not take a yes to a bill the cart has moved on from', async () => {
+    const { u, preview, model } = await setup();
+    await updateCartItem(u.id, 'D0001', 2); // the + button
+    const [out] = await outputs({ user: u, history: [user('dosa'), assistant(preview)], message: user('yes'), model });
+    expect(out.error.code).toBe('USER_HAS_NOT_CONFIRMED');
+    expect(JSON.stringify(model.doStreamCalls[0].prompt)).toContain('call preview_order first');
+  });
+  it('runs an add and the bill in order when the model asks for both at once', async () => {
+    const model = reckless('add_to_cart', { dish_id: 'D0001' }, ['preview_order', {}]);
+    const [, bill] = await outputs({ user: await newUser(), history: [], message: user('dosa'), model });
+    expect(bill.cart.total).toBe(343);
+  });
   it('tells the model which preview a yes belongs to, and only after a yes', async () => {
     for (const [text, told] of [['yes', true], ['yes but make it two', false]] as const) {
       const { u, preview, model } = await setup();
@@ -76,9 +89,28 @@ describe('consent gate', () => {
     const prompt = JSON.stringify(model.doStreamCalls[0].prompt);
     expect(prompt).toMatch(/OPEN CUISINES: Chinese, Desserts, Healthy, North Indian, Seafood, Street Food\./);
   });
-  it('accepts the second id of a high-value order only from the previous reply', () => {
-    expect(shownConfirmations([assistant({ error: { confirmation_id: 'cnf_2' } })])).toEqual(new Set(['cnf_2']));
-    expect(shownConfirmations([assistant({ confirmation_id: 'cnf_1' }), user('hm'), assistant({ status: 'PLACED' })]).size).toBe(0);
+  it('takes a yes to the bill after a question in between', async () => {
+    const { u, preview, model } = await setup();
+    const history = [user('dosa'), assistant(preview), user('how spicy is it?'), says('It is 4 out of 5. Shall I place the order?')];
+    const [out] = await outputs({ user: u, history, message: user('yes'), model });
+    expect(out.status).toBe('PLACED');
+  });
+  const bill = assistant({ confirmation_id: 'cnf_1' });
+  it.each([
+    ['ok order it', 'how spicy is it?', 'It is 4 out of 5. Want something milder?'],
+    ['yes', 'does it have nuts?', 'No nuts. Would you like me to place the order for ₹343?'],
+    ['haan', 'kitna teekha hai', 'Teekha hai. Kya main ye order place kar doon?'],
+  ])('keeps the bill for "%s" after "%s"', (yes, asked, reply) => expect(billFor(yes, [bill, user(asked), says(reply)])).toBe(bill));
+  it.each([
+    ['yes', 'how spicy is it?', 'It is 4 out of 5. Want something milder?'],
+    ['yes', 'how spicy is it?', 'Very. Shall I place the order, or find a milder one?'],
+    ['ok order it', "is it fine if I'm allergic to peanuts?", 'It has none. Shall I place the order?'],
+    ['ok order it', 'can we stay under 200?', 'It is ₹343. Shall I place the order?'],
+    ['order it', 'no', 'Not placed. What would you like instead?'],
+  ])('needs a new bill for "%s" after "%s" and "%s"', (yes, asked, reply) => expect(billFor(yes, [bill, user(asked), says(reply)])).toBeUndefined());
+  it('takes only the latest reply that used tools as the bill', () => {
+    const placed = assistant({ status: 'PLACED' });
+    expect(billFor('yes', [bill, user('yes'), placed])).toBe(placed);
   });
 });
 

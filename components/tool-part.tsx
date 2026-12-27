@@ -45,13 +45,14 @@ export function Trace({ part }: { part: ToolPartData }) {
   const error = part.output?.error;
   return (
     <details className={`trace ${pending ? 'pending' : error ? 'blocked' : ''}`}>
-      <summary>{describe(part)}{error ? `. ${FOR_PEOPLE[error.code]?.(error) ?? error.message}` : ''}</summary>
+      <summary>{describe(part)}{error ? `. ${FOR_PEOPLE[error.code]?.(error) ?? error.message.replace(/ Call preview_order.*/, '')}` : ''}</summary>
       <pre>{JSON.stringify({ tool: part.toolName, input: part.input, output: part.output ?? part.errorText }, null, 2)}</pre>
     </details>
   );
 }
 
-export function PreviewCard({ cart, warnings, active, onYes }: { cart: Cart; warnings: string[]; active: boolean; onYes: () => void }) {
+interface PreviewProps { cart: Cart; warnings: string[]; active: boolean; changed: boolean; onYes: () => void; onReview: () => void }
+export function PreviewCard({ cart, warnings, active, changed, onYes, onReview }: PreviewProps) {
   const contains = [...new Set(cart.items.flatMap((i) => i.allergens))].join(', ').replaceAll('_', ' ');
   return (
     <section className="ticket" aria-label="Order preview">
@@ -63,7 +64,8 @@ export function PreviewCard({ cart, warnings, active, onYes }: { cart: Cart; war
       <p className="hint">About {cart.eta_minutes} min to {cart.delivery_address}</p>
       {contains && <p className="hint">Contains {contains}</p>}
       {warnings.map((w) => <p key={w} className="warn">{w}</p>)}
-      {active && <button className="primary" onClick={onYes}>Yes, place the order</button>}
+      {active && !changed && <button className="primary" onClick={onYes}>Yes, place the order</button>}
+      {active && changed && <button className="primary" onClick={onReview}>The cart changed. Show the new bill</button>}
     </section>
   );
 }

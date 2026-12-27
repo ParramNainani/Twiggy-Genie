@@ -44,8 +44,9 @@ allergens and opening status again. Sending the same id three times at once plac
 Above ₹2,000, the first id does not place the order. It is used up and exchanged for a second id, so there is always another round trip.
 
 The id proves a preview happened, not that a human read it. In Genie a second gate covers that: `place_order` is
-refused unless the user's latest message is a plain yes, and the id was in Genie's reply just before it. Every word has to
-belong in a yes, so "yes but make it two" and "ok thanks, later" do not count. In other assistants that last step relies on the client's own tool approval and our instructions.
+refused unless the user's latest message is a plain yes, and the id was in Genie's reply just before it, for a total the cart still has. Every word has to
+belong in a yes, so "yes but make it two" and "ok thanks, later" do not count. If Genie only answered a question in between
+("how spicy is it?"), the preview still counts, as long as the yes is clearly about ordering and the question named no allergy, diet or price limit. In other assistants that last step relies on the client's own tool approval and our instructions.
 
 ## How Genie decides to ask or act
 
