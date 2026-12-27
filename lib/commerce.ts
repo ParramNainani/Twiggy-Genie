@@ -141,6 +141,12 @@ export async function searchRestaurants(userId: string, input: SearchInput) {
   };
 }
 
+/** What Genie may suggest before it has searched, so it never offers a dosa in a city that has none. */
+export async function openCuisines(city: string): Promise<string[]> {
+  const { query } = await db();
+  return (await query('select distinct cuisine from restaurants where city = $1 and is_open order by cuisine', [city])).map((r) => r.cuisine);
+}
+
 export async function getMenu(userId: string, restaurantId: string) {
   const user = await mustGetUser(userId);
   const { query } = await db();

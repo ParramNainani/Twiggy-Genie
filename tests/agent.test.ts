@@ -70,6 +70,12 @@ describe('consent gate', () => {
       expect(JSON.stringify(model.doStreamCalls[0].prompt).includes(`yes to preview ${preview.confirmation_id}`)).toBe(told);
     }
   });
+  it('tells the model which cuisines are open, so it does not offer a dosa in Delhi', async () => {
+    const model = reckless('view_cart', {});
+    await outputs({ user: await newUser({ city: 'Delhi' }), history: [], message: user('something nice'), model });
+    const prompt = JSON.stringify(model.doStreamCalls[0].prompt);
+    expect(prompt).toMatch(/OPEN CUISINES: Chinese, Desserts, Healthy, North Indian, Seafood, Street Food\./);
+  });
   it('accepts the second id of a high-value order only from the previous reply', () => {
     expect(shownConfirmations([assistant({ error: { confirmation_id: 'cnf_2' } })])).toEqual(new Set(['cnf_2']));
     expect(shownConfirmations([assistant({ confirmation_id: 'cnf_1' }), user('hm'), assistant({ status: 'PLACED' })]).size).toBe(0);

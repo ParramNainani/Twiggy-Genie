@@ -52,6 +52,7 @@ export function Trace({ part }: { part: ToolPartData }) {
 }
 
 export function PreviewCard({ cart, warnings, active, onYes }: { cart: Cart; warnings: string[]; active: boolean; onYes: () => void }) {
+  const contains = [...new Set(cart.items.flatMap((i) => i.allergens))].join(', ').replaceAll('_', ' ');
   return (
     <section className="ticket" aria-label="Order preview">
       <h3>{cart.restaurant?.name}</h3>
@@ -60,6 +61,7 @@ export function PreviewCard({ cart, warnings, active, onYes }: { cart: Cart; war
       ))}</ul>
       <p className="ticket-total"><span>Total</span><strong>{rupees(cart.total)}</strong></p>
       <p className="hint">About {cart.eta_minutes} min to {cart.delivery_address}</p>
+      {contains && <p className="hint">Contains {contains}</p>}
       {warnings.map((w) => <p key={w} className="warn">{w}</p>)}
       {active && <button className="primary" onClick={onYes}>Yes, place the order</button>}
     </section>
