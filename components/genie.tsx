@@ -5,6 +5,7 @@ import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Weather } from '@/lib/weather';
 import { api, rupees, type Cart, type User } from './api';
+import { Feast, Plate } from './art';
 import { CartPanel } from './cart-panel';
 import { ConnectDialog, OrdersDialog, ProfileDialog } from './dialogs';
 import { OrderCard, PreviewCard, Trace, type ToolPartData } from './tool-part';
@@ -147,8 +148,9 @@ export function Genie({ user, onUser }: { user: User; onUser: (u: User | null) =
         <div className="messages">
           {!messages.length && (
             <section className="empty">
+              <Feast />
               <h2>What are you in the mood for, {user.name.split(' ')[0] || 'friend'}?</h2>
-              <div className="ideas">{ideas(user, returning, weather).map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
+              <div className="ideas">{ideas(user, returning, weather).map((i) => <button key={i} onClick={() => send(i)}><Plate name={i} />{i}</button>)}</div>
             </section>
           )}
           {messages.map((m) => (

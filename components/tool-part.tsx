@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api, rupees, type Cart, type Order } from './api';
+import { Plate, Scooter } from './art';
 import { VegMark } from './cart-panel';
 
 export interface ToolPartData { type: string; toolName: string; toolCallId: string; state: string; input?: any; output?: any; errorText?: string }
@@ -56,7 +57,7 @@ export function PreviewCard({ cart, warnings, active, changed, onYes, onReview }
   const contains = [...new Set(cart.items.flatMap((i) => i.allergens))].join(', ').replaceAll('_', ' ');
   return (
     <section className="ticket" aria-label="Order preview">
-      <h3>{cart.restaurant?.name}</h3>
+      <header className="ticket-head"><Plate name={cart.items[0]?.name ?? ''} /><h3>{cart.restaurant?.name}</h3></header>
       <ul>{cart.items.map((i) => (
         <li key={i.dish_id}><VegMark type={i.veg_type} /><span>{i.quantity} × {i.name}</span><span className="amount">{rupees(i.line_total)}</span></li>
       ))}</ul>
@@ -88,9 +89,12 @@ export function OrderCard({ initial }: { initial: Order }) {
   const at = STAGES.findIndex(([id]) => id === order.status);
   return (
     <section className="ticket" aria-label="Order status">
-      <h3>{order.restaurant.name}</h3>
+      <header className="ticket-head"><Plate name={order.items[0].name} /><h3>{order.restaurant.name}</h3></header>
       <p>{order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')} for {rupees(order.total)}</p>
       <p role="status" className="status">{order.status === 'CANCELLED' ? 'Order cancelled' : STAGES[at][1]}</p>
+      {order.status !== 'CANCELLED' && (
+        <div className="track" style={{ '--at': at } as React.CSSProperties}><Scooter /></div>
+      )}
       {order.status !== 'CANCELLED' && (
         <ol className="stages" aria-hidden="true">{STAGES.map(([id, label], i) => <li key={id} className={i <= at ? 'done' : ''}>{label}</li>)}</ol>
       )}

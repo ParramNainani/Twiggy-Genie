@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api, rupees, type Order, type User } from './api';
+import { Plate } from './art';
 import { ProfileFields, readProfile } from './profile-fields';
 
 function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -91,6 +92,7 @@ export function OrdersDialog({ onAgain, onClose }: { onAgain: (text: string) => 
           const items = o.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
           return (
             <li key={o.order_id}>
+              <Plate name={o.items[0].name} />
               <div><strong>{o.restaurant.name}</strong><span>{items}</span>
                 <small>{new Date(o.placed_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}, {STATUS[o.status]}</small></div>
               <div><span className="amount">{rupees(o.total)}</span>

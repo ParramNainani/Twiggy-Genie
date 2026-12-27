@@ -21,7 +21,7 @@
     "@ai-sdk/google": "^4.0.148",
     "@ai-sdk/react": "^4.0.214",
     "@electric-sql/pglite": "^0.6.4",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/baloo-2": "~5.3.0",
     "@fontsource-variable/figtree": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "ai": "^7.1.18",

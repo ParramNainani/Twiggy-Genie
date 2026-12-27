@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { api, rupees, type Cart } from './api';
+import { Plate } from './art';
 import { Copyable } from './dialogs';
 
 /** The square mark every Indian menu uses: green dot for veg, brown for egg, red for meat. */
@@ -24,12 +25,12 @@ export function CartPanel({ cart, onCart, onCheckout, busy }: { cart: Cart | nul
       </button>
       <div className="bill-body">
         <h2>{cart?.restaurant?.name ?? 'Your cart'}</h2>
-        {!count && <p className="hint">Dishes appear here as Genie adds them.</p>}
+        {!count && <div className="bill-none"><Plate name="" /><p className="hint">Dishes appear here as Genie adds them.</p></div>}
         <ul>
           {cart?.items.map((i) => (
             <li key={i.dish_id}>
-              <VegMark type={i.veg_type} />
-              <div><span>{i.name}</span>{i.added_by && <small>added by {i.added_by}</small>}</div>
+              <Plate name={i.name} />
+              <div className="dish"><VegMark type={i.veg_type} /><span>{i.name}</span>{i.added_by && <small>added by {i.added_by}</small>}</div>
               <div className="stepper">
                 <button aria-label={`One less ${i.name}`} disabled={busy} onClick={() => set(i.dish_id, i.quantity - 1)}>−</button>
                 <span>{i.quantity}</span>

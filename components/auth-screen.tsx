@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { api, type User } from './api';
+import { Feast } from './art';
 import { ProfileFields, readProfile } from './profile-fields';
 
 export function AuthScreen({ onUser }: { onUser: (u: User) => void }) {
@@ -31,6 +32,7 @@ export function AuthScreen({ onUser }: { onUser: (u: User) => void }) {
         <h1>Say it how you’d say it to a friend.</h1>
         <blockquote>“Something spicy under ₹300, here in 30 minutes. No peanuts, I’m vegetarian.”</blockquote>
         <p>Genie finds the dish, checks it against your diet and allergies, and shows you the bill. Nothing is ordered until you say yes.</p>
+        <Feast />
       </section>
       <form onSubmit={submit} className="card">
         <h2>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
